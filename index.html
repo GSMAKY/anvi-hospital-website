@@ -3,8 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Anvi Hospital &amp; Surgical Centre, Barabanki</title>
-<meta name="description" content="Anvi Hospital & Surgical Centre, Barabanki. Dr. Pawan Kumar Yadav (Surgery). Appointment ke liye DM ya call karein: 8840466534, 8081495393.">
+<title>Anvi Hospital &amp; Surgical Centre, Barabanki | Appointment, Doctors, Emergency</title>
+<meta name="description" content="Anvi Hospital & Surgical Centre, Barabanki. Dr. Pawan Kumar Yadav (Surgery). Online appointment book karein, doctors ki timing/fees dekhein. Emergency call: 8840466534, 8081495393. Instagram @anvi__hospital.">
+<meta name="keywords" content="Anvi Hospital, Anvi Hospital Barabanki, hospital Barabanki, Dr Pawan Kumar Yadav, surgery Barabanki, doctor appointment Barabanki">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://anvi-hospital-website.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Anvi Hospital & Surgical Centre">
+<meta property="og:title" content="Anvi Hospital & Surgical Centre, Barabanki">
+<meta property="og:description" content="Online appointment book karein. Dr. Pawan Kumar Yadav (Surgery). Emergency: 8840466534 / 8081495393.">
+<meta property="og:url" content="https://anvi-hospital-website.vercel.app/">
+<meta property="og:locale" content="hi_IN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Anvi Hospital & Surgical Centre, Barabanki">
+<meta name="twitter:description" content="Online appointment, doctors, emergency sampark: 8840466534 / 8081495393.">
+<meta name="theme-color" content="#0b5fa5">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":["MedicalOrganization","Hospital"],"name":"Anvi Hospital & Surgical Centre","url":"https://anvi-hospital-website.vercel.app/","telephone":["+91-8840466534","+91-8081495393"],"address":{"@type":"PostalAddress","addressLocality":"Barabanki","addressRegion":"Uttar Pradesh","addressCountry":"IN"},"sameAs":["https://www.instagram.com/anvi__hospital"],"medicalSpecialty":"Surgical","employee":{"@type":"Physician","name":"Dr. Pawan Kumar Yadav","medicalSpecialty":"Surgical"}}
+</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -21,6 +37,7 @@
     <nav class="topnav">
       <a href="#doctors">Doctors</a>
       <a href="#appointment">Appointment</a>
+      <a href="#emergency">Emergency</a>
       <a href="#sampark">Sampark</a>
       <button class="btn btn-ghost" id="navLoginBtn" type="button">Staff Login</button>
       <button class="btn btn-ghost hidden" id="navDashBtn" type="button">Dashboard</button>
@@ -47,6 +64,12 @@
         <a class="btn btn-insta" id="heroInsta" href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">Instagram par DM karo</a>
       </div>
       <p class="hero-note">Emergency me turant call karein: <a href="tel:8840466534">8840466534</a> / <a href="tel:8081495393">8081495393</a></p>
+      <div class="hero-stats">
+        <div><strong>Online</strong><span>Appointment + Token</span></div>
+        <div><strong>Surgery</strong><span>Dr. Pawan Kumar Yadav</span></div>
+        <div><strong>2 Number</strong><span>Sampark ke liye</span></div>
+        <div><strong>Instagram</strong><span>@anvi__hospital DM</span></div>
+      </div>
     </div>
   </section>
 
@@ -90,9 +113,29 @@
       <label>Dikkat / bimari ke baare me
         <textarea name="problem" rows="3" placeholder="Jaise: pet me dard, bukhar, chot..."></textarea>
       </label>
+      <div class="privacy-box">
+        <strong>Privacy Notice:</strong> Aapki jaankari (naam, mobile, dikkat) sirf appointment aur hospital sampark ke liye istemaal hogi.
+        Ye jaankari public ko nahi dikhti, sirf hospital staff login karke dekh sakta hai. Bimari ki jaankari utni hi likhein jitni zaroori ho.
+      </div>
+      <label class="consent">
+        <input type="checkbox" name="consent" required>
+        <span>Main sahmat hoon ki meri jaankari appointment ke liye hospital ke paas save ho aur hospital mujhe call/DM kar sake. *</span>
+      </label>
       <button class="btn btn-primary btn-big" type="submit">Appointment Bhejo</button>
       <p id="apptMsg" class="form-msg" role="status"></p>
     </form>
+  </section>
+
+  <section class="wrap section" id="emergency">
+    <div class="emergency-card">
+      <h2>Emergency</h2>
+      <p>Turant madad chahiye to online form ka intezaar na karein, seedha call karein.</p>
+      <div class="hero-actions">
+        <a class="btn btn-emergency" href="tel:8840466534">Call: 8840466534</a>
+        <a class="btn btn-emergency-alt" href="tel:8081495393">Call: 8081495393</a>
+      </div>
+      <p class="small">Gambhir haalat me nazdeeki emergency seva / 108 ambulance bhi bulayein.</p>
+    </div>
   </section>
 
   <section class="wrap section" id="sampark">

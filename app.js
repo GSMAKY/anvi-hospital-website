@@ -71,8 +71,13 @@ async function loadPublic() {
       <span class="chip">${esc(doc.department)}</span>
       ${doc.is_demo ? '<span class="chip demo">DEMO</span>' : ""}
       <h3>${esc(doc.name)}</h3>
-      <p class="muted">${doc.timing ? "Timing: " + esc(doc.timing) : "Timing jald update hogi"}</p>
-      <p class="muted">${doc.fees != null ? "Fees: " + money(doc.fees) : "Fees jaankari ke liye call karein"}</p>
+      <div class="doc-meta">
+        ${doc.qualification ? `<p class="muted">${esc(doc.qualification)}</p>` : ""}
+        <p class="muted">Department: ${esc(doc.department)}</p>
+        <p class="muted">${doc.timing ? "OPD Timing: " + esc(doc.timing) : "OPD Timing jald update hogi"}</p>
+        <p class="muted">${doc.fees != null ? "Fees: " + money(doc.fees) : "Fees jald update hogi — jaankari ke liye call karein"}</p>
+      </div>
+      <p style="margin-top:12px"><a class="btn btn-primary btn-small" href="#appointment">Appointment Book Karo</a></p>
     </article>`).join("");
   $("#deptSelect").innerHTML = departments.map((d) => `<option>${esc(d)}</option>`).join("");
   $("#doctorSelect").innerHTML = '<option value="">Koi bhi / baad me tay hoga</option>' +
@@ -88,6 +93,11 @@ async function submitAppointment(ev) {
   ev.preventDefault();
   const f = new FormData(ev.target);
   const msg = $("#apptMsg");
+  if (!f.get("consent")) {
+    msg.className = "form-msg err";
+    msg.textContent = "Pehle privacy sahmati (consent) par tick karein.";
+    return;
+  }
   const payload = {
     patient_name: String(f.get("patient_name") || "").trim(),
     age: f.get("age") ? Number(f.get("age")) : null,
