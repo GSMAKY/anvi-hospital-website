@@ -97,3 +97,16 @@ th{background:#eef4fa}
 .footer{background:#0d2f4a;color:#dbeaf6;padding:20px 0;margin-top:30px}
 .footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
 .footer a{color:#fff}
+
+/* Edit forms + print */
+.edit-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;background:#fff;border:2px solid var(--blue);border-radius:var(--radius);padding:16px;margin-bottom:18px}
+.edit-form h3{grid-column:1/-1;margin:0}
+.edit-form label{display:grid;gap:5px;font-weight:600}
+.edit-form input,.edit-form select{padding:9px;border:1px solid var(--line);border-radius:9px;font:inherit;width:100%}
+.row-btns{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+td .btn{margin:2px 2px 2px 0}
+.status.partial{color:var(--yellow)}
+@media print{
+  .topbar,.sidebar,.footer,.demo-banner,.toolbar,.inline-form,.edit-form,.btn{display:none!important}
+  .dash{display:block}.dash-main{padding:0}body{background:#fff}
+}

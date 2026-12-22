@@ -27,13 +27,14 @@ let doctors = DEMO_DOCTORS.slice();
 let departments = DEMO_DEPTS.slice();
 let session = null;      // supabase session
 let profile = null;      // {full_name, role, is_active}
-let dashData = { appointments: [], offers: [], wards: [], pharmacy: [], bills: [] };
+let dashData = { appointments: [], offers: [], wards: [], pharmacy: [], bills: [], staff: [] };
+let editing = {}; // {bill:id, ward:id, doctor:id, appt:id, staff:id}
 let activeSection = "dashboard";
 let apptFilter = { range: "today", dept: "all" };
 
 /* Role ke hisaab se kaun se page dikhein (asal rok Supabase RLS lagata hai) */
 const ROLE_SECTIONS = {
-  admin:     ["dashboard", "appointments", "doctors", "offers", "wards", "pharmacy", "billing", "admin"],
+  admin:     ["dashboard", "appointments", "doctors", "offers", "wards", "pharmacy", "billing", "staff", "admin"],
   doctor:    ["dashboard", "appointments", "offers"],
   reception: ["dashboard", "appointments", "offers", "wards"],
   nurse:     ["dashboard", "appointments", "offers", "wards"],
@@ -43,7 +44,7 @@ const ROLE_SECTIONS = {
 const SECTION_LABEL = {
   dashboard: "Dashboard", appointments: "Appointments", doctors: "Doctors",
   offers: "Offers (Staff)", wards: "Wards & Beds", pharmacy: "Pharmacy",
-  billing: "Billing", admin: "Admin — Sab Badlo"
+  billing: "Billing", staff: "Staff", admin: "Admin — Sab Badlo"
 };
 
 function show(view) {
@@ -184,10 +185,13 @@ async function loadDashData() {
   if (["admin", "billing", "reception"].includes(role))
     jobs.push(sb.from("bills").select("*").order("bill_date", { ascending: false }).limit(500));
   else jobs.push(Promise.resolve({ data: [] }));
-  const [a, o, w, p, b] = await Promise.all(jobs);
+  if (role === "admin")
+    jobs.push(sb.from("profiles").select("*").order("created_at"));
+  else jobs.push(Promise.resolve({ data: [] }));
+  const [a, o, w, p, b, st] = await Promise.all(jobs);
   dashData = {
     appointments: a.data || [], offers: o.data || [], wards: w.data || [],
-    pharmacy: p.data || [], bills: b.data || []
+    pharmacy: p.data || [], bills: b.data || [], staff: st.data || []
   };
 }
 
@@ -225,7 +229,7 @@ function renderSection() {
   const fn = {
     dashboard: viewDashboard, appointments: viewAppointments, doctors: viewDoctors,
     offers: viewOffers, wards: viewWards, pharmacy: viewPharmacy,
-    billing: viewBilling, admin: viewAdmin
+    billing: viewBilling, staff: viewStaff, admin: viewAdmin
   }[activeSection] || viewDashboard;
   el.innerHTML = fn();
   if (activeSection === "dashboard") drawCharts();
@@ -288,7 +292,10 @@ function apptTable(list, title) {
       ${canEdit ? `<td><select data-appt-status="${esc(a.id)}">
         ${["pending", "confirmed", "done", "cancelled"].map((s) =>
           `<option ${s === a.status ? "selected" : ""}>${s}</option>`).join("")}
-      </select></td>` : ""}
+      </select>
+      <button class="btn btn-small" data-edit="appt:${esc(a.id)}" type="button">Edit</button>
+      ${profile.role === "admin" ? `<button class="btn btn-danger btn-small" data-appt-del="${esc(a.id)}" type="button">Delete</button>` : ""}
+      </td>` : ""}
     </tr>`).join("")}
   </table></div>`;
 }
@@ -319,17 +326,163 @@ function viewAppointments() {
       <input name="problem" placeholder="Dikkat">
       <button class="btn btn-primary btn-small" type="submit">Token Do</button>
     </form>` : ""}
+    ${editing.appt ? apptEditForm() : ""}
     ${apptTable(list, "List (" + list.length + ")")}`;
 }
 
+
+const ROLES = ["admin", "doctor", "reception", "nurse", "pharmacy", "billing"];
+const roleOptions = (cur) => ROLES.map((r) =>
+  `<option ${r === cur ? "selected" : ""}>${r}</option>`).join("");
+
+function apptEditForm() {
+  const a = dashData.appointments.find((x) => x.id === editing.appt);
+  if (!a) return "";
+  return `<form id="apptEditForm" class="edit-form"><h3>Appointment Edit — ${esc(a.token_no || "")}</h3>
+    <input type="hidden" name="id" value="${esc(a.id)}">
+    <label>Patient naam<input name="patient_name" required value="${esc(a.patient_name)}"></label>
+    <label>Umar<input name="age" type="number" min="0" max="120" value="${a.age == null ? "" : esc(a.age)}"></label>
+    <label>Mobile<input name="phone" required minlength="10" value="${esc(a.phone)}"></label>
+    <label>Department<select name="department">${departments.map((d) =>
+      `<option ${d === a.department ? "selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
+    <label>Tareekh<input name="preferred_date" type="date" value="${esc(a.preferred_date)}"></label>
+    <label>Samay<input name="preferred_time" value="${esc(a.preferred_time || "")}"></label>
+    <label>Dikkat<input name="problem" value="${esc(a.problem || "")}"></label>
+    <label>Status<select name="status">${["pending", "confirmed", "done", "cancelled"].map((x) =>
+      `<option ${x === a.status ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+    <label>OPD Note<input name="opd_note" value="${esc(a.opd_note || "")}"></label>
+    <label>Follow-up tareekh<input name="followup_date" type="date" value="${esc(a.followup_date || "")}"></label>
+    <div class="row-btns"><button class="btn btn-primary btn-small" type="submit">Save Karo</button>
+    <button class="btn btn-small" data-edit-cancel type="button">Cancel</button></div></form>`;
+}
+
+function viewStaff() {
+  const pending = JSON.parse(localStorage.getItem("anvi_pending_staff") || "[]");
+  return `<h2>Staff — Add / Edit / Delete</h2>
+    <div class="alert-yellow"><strong>Zaroori note:</strong> Asal login account Supabase Auth se banta hai
+    aur abhi website se naya sign-up <strong>band</strong> hai. Isliye yahan staff jodne par
+    sirf pending entry banti hai. Login chalu karne ke liye Admin ko Supabase Dashboard &gt;
+    Authentication &gt; Users &gt; Add user me wahi email aur password banana hoga.
+    Uske baad staff neeche list me dikhega — yahan se uska role, naam, phone aur
+    active/band badal sakte ho.</div>
+    <h3>Naya Staff Jodo</h3>
+    <form id="staffForm" class="inline-form">
+      <input name="full_name" required placeholder="Staff naam">
+      <input name="email" type="email" required placeholder="Email (login ke liye)">
+      <select name="role">${roleOptions("reception")}</select>
+      <input name="phone" placeholder="Mobile">
+      <button class="btn btn-primary btn-small" type="submit">Staff Jodo</button>
+    </form>
+    ${pending.length ? `<h3>Pending Staff (Supabase me user banana baaki)</h3>
+    <div class="table-wrap"><table><tr><th>Naam</th><th>Email</th><th>Role</th><th>Mobile</th><th></th></tr>
+    ${pending.map((x, i) => `<tr><td>${esc(x.full_name)}</td><td>${esc(x.email)}</td>
+      <td>${esc(x.role)}</td><td>${esc(x.phone || "-")}</td>
+      <td><button class="btn btn-danger btn-small" data-pending-staff-del="${i}" type="button">Hatao</button></td></tr>`).join("")}
+    </table></div>` : ""}
+    <h3>Chalu Staff List</h3>
+    ${editing.staff ? staffEditForm() : ""}
+    <div class="table-wrap"><table>
+    <tr><th>Naam</th><th>Role</th><th>Mobile</th><th>Halat</th><th>Action</th></tr>
+    ${dashData.staff.length ? dashData.staff.map((x) => `<tr>
+      <td>${esc(x.full_name || "-")}</td><td>${esc(x.role)}</td><td>${esc(x.phone || "-")}</td>
+      <td style="font-weight:800;color:${x.is_active ? "var(--green)" : "var(--red)"}">${x.is_active ? "Active" : "Band"}</td>
+      <td><button class="btn btn-small" data-edit="staff:${esc(x.id)}" type="button">Edit</button>
+      <button class="btn btn-small" data-staff-toggle="${esc(x.id)}" type="button">${x.is_active ? "Band Karo" : "Chalu Karo"}</button>
+      <button class="btn btn-danger btn-small" data-staff-del="${esc(x.id)}" type="button">Delete</button></td></tr>`).join("")
+      : '<tr><td colspan="5" class="muted">Abhi koi staff profile nahi hai.</td></tr>'}
+    </table></div>
+    <p class="muted">Delete karne par staff ka profile hat jayega aur login band ho jayega.
+    Asal Auth user Supabase se alag se hatana hoga.</p>`;
+}
+
+function staffEditForm() {
+  const x = dashData.staff.find((y) => y.id === editing.staff);
+  if (!x) return "";
+  return `<form id="staffEditForm" class="edit-form"><h3>Staff Edit</h3>
+    <input type="hidden" name="id" value="${esc(x.id)}">
+    <label>Naam<input name="full_name" required value="${esc(x.full_name || "")}"></label>
+    <label>Role<select name="role">${roleOptions(x.role)}</select></label>
+    <label>Mobile<input name="phone" value="${esc(x.phone || "")}"></label>
+    <label>Halat<select name="is_active">
+      <option value="true" ${x.is_active ? "selected" : ""}>Active (chalu)</option>
+      <option value="false" ${!x.is_active ? "selected" : ""}>Band</option></select></label>
+    <div class="row-btns"><button class="btn btn-primary btn-small" type="submit">Save Karo</button>
+    <button class="btn btn-small" data-edit-cancel type="button">Cancel</button></div></form>`;
+}
+
+function printBill(b) {
+  const due = Math.max(0, Number(b.amount || 0) - Number(b.paid_amount || 0));
+  const billNo = "ANVI-" + String(b.id || "").slice(0, 8).toUpperCase();
+  const w = window.open("", "_blank");
+  if (!w) { alert("Print window khul nahi paya — browser me popup allow karo."); return; }
+  w.document.write(`<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8">
+  <title>Bill ${billNo} — ${esc(CFG.HOSPITAL_NAME)}</title><style>
+  @page{size:A4;margin:14mm} *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#17242e;margin:0}
+  .bill{max-width:760px;margin:0 auto;border:2px solid #0b5fa5;border-radius:12px;padding:26px}
+  .head{text-align:center;border-bottom:3px double #0b5fa5;padding-bottom:14px}
+  .head h1{margin:0;color:#084a82;font-size:28px}.head p{margin:3px 0;color:#43586a}
+  .title{text-align:center;font-weight:800;letter-spacing:2px;margin:14px 0;color:#0b5fa5}
+  .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  table{width:100%;border-collapse:collapse;margin:10px 0}
+  th,td{border:1px solid #b9cfdf;padding:10px;text-align:left}
+  th{background:#eef4fa}.right{text-align:right}
+  .total td{font-weight:800;background:#eef4fa}
+  .sign{display:flex;justify-content:space-between;margin-top:56px}
+  .sign div{text-align:center}.line{border-top:1px solid #17242e;padding-top:6px;min-width:190px}
+  .foot{text-align:center;color:#5b6b78;margin-top:22px;font-size:13px}
+  @media print{body{margin:0}.bill{border-width:1.5px}}
+  </style></head><body><div class="bill">
+  <div class="head"><h1>${esc(CFG.HOSPITAL_NAME)}</h1>
+  <p>${esc(CFG.HOSPITAL_PLACE)} · ${esc(CFG.DOCTOR_NAME)} (${esc(CFG.DOCTOR_DEPT)})</p>
+  <p>Sampark: ${esc(CFG.PHONE_1)} / ${esc(CFG.PHONE_2)} · Instagram: @${esc(CFG.INSTAGRAM)}</p></div>
+  <div class="title">HOSPITAL BILL / RASID</div>
+  <div class="meta"><span><strong>Bill No:</strong> ${billNo}</span>
+  <span><strong>Tareekh:</strong> ${esc(b.bill_date)}</span>
+  <span><strong>Status:</strong> ${esc(b.status)}</span></div>
+  <p><strong>Patient ka naam:</strong> ${esc(b.patient_name)}</p>
+  <table><tr><th>Vivaran</th><th class="right">Rakam</th></tr>
+  <tr><td>Hospital bill${b.notes ? " — " + esc(b.notes) : ""}</td><td class="right">${money(b.amount)}</td></tr>
+  <tr><td>Mila hua (paid)</td><td class="right">${money(b.paid_amount)}</td></tr>
+  <tr class="total"><td>Baaki rakam (due)</td><td class="right">${money(due)}</td></tr></table>
+  <div class="sign"><div class="line">Patient / Parivar ke hastakshar</div>
+  <div class="line">Hospital ki taraf se hastakshar</div></div>
+  <p class="foot">Dhanyavaad. Aapki sehat, hamari zimmedari. — ${esc(CFG.HOSPITAL_NAME)}, ${esc(CFG.HOSPITAL_PLACE)}</p>
+  </div><script>window.onload=function(){window.print();};<\/script></body></html>`);
+  w.document.close();
+}
+
+function doctorEditForm() {
+  const d = doctors.find((x) => x.id === editing.doctor);
+  if (!d) return "";
+  return `<form id="doctorEditForm" class="edit-form"><h3>Doctor Edit</h3>
+    <input type="hidden" name="id" value="${esc(d.id)}">
+    <label>Naam<input name="name" required value="${esc(d.name)}"></label>
+    <label>Department<input name="department" required value="${esc(d.department)}"></label>
+    <label>Qualification<input name="qualification" value="${esc(d.qualification || "")}"></label>
+    <label>Timing<input name="timing" value="${esc(d.timing || "")}"></label>
+    <label>Fees<input name="fees" type="number" min="0" value="${d.fees == null ? "" : esc(d.fees)}"></label>
+    <label>Halat<select name="is_active">
+      <option value="true" ${d.is_active !== false ? "selected" : ""}>Chalu (website par dikhe)</option>
+      <option value="false" ${d.is_active === false ? "selected" : ""}>Band (na dikhe)</option></select></label>
+    <div class="row-btns"><button class="btn btn-primary btn-small" type="submit">Save Karo</button>
+    <button class="btn btn-small" data-edit-cancel type="button">Cancel</button></div></form>`;
+}
+
 function viewDoctors() {
-  return `<h2>Doctors</h2><div class="table-wrap"><table>
-    <tr><th>Naam</th><th>Department</th><th>Timing</th><th>Fees</th></tr>
+  const isAdmin = profile.role === "admin";
+  return `<h2>Doctors</h2>
+  ${editing.doctor ? doctorEditForm() : ""}
+  <div class="table-wrap"><table>
+    <tr><th>Naam</th><th>Department</th><th>Timing</th><th>Fees</th>${isAdmin ? "<th>Action</th>" : ""}</tr>
     ${doctors.map((d) => `<tr><td>${esc(d.name)} ${d.is_demo ? '<span class="chip demo">DEMO</span>' : ""}</td>
       <td>${esc(d.department)}</td><td>${esc(d.timing || "-")}</td>
-      <td>${d.fees != null ? money(d.fees) : "-"}</td></tr>`).join("")}
+      <td>${d.fees != null ? money(d.fees) : "-"}</td>
+      ${isAdmin ? `<td><button class="btn btn-small" data-edit="doctor:${esc(d.id)}" type="button">Edit</button>
+      <button class="btn btn-danger btn-small" data-doctor-del="${esc(d.id)}" type="button">Delete</button></td>` : ""}
+      </tr>`).join("")}
   </table></div>
-  <p class="muted">Doctor jodna/badla Admin page se hota hai.</p>`;
+  <p class="muted">Naya doctor Admin page se jodte hain.</p>`;
 }
 
 function viewOffers() {
@@ -357,17 +510,46 @@ function viewOffers() {
 
 function viewWards() {
   const canEdit = ["admin", "nurse"].includes(profile.role);
-  return `<h2>Wards &amp; Beds</h2><div class="table-wrap"><table>
-    <tr><th>Ward</th><th>Kul Beds</th><th>Bhare</th><th>Khali</th>${canEdit ? "<th>Bhare badlo</th>" : ""}</tr>
-    ${dashData.wards.map((w) => {
+  const total = dashData.wards.reduce((sum, w) => sum + (w.total_beds || 0), 0);
+  const occ = dashData.wards.reduce((sum, w) => sum + (w.occupied_beds || 0), 0);
+  const edit = dashData.wards.find((w) => w.id === editing.ward);
+  return `<h2>Wards &amp; Beds</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="num">${total}</div><div class="lbl">Kul Beds</div></div>
+    <div class="kpi"><div class="num">${occ}</div><div class="lbl">Bhare Beds</div></div>
+    <div class="kpi"><div class="num">${Math.max(0, total - occ)}</div><div class="lbl">Khali Beds</div></div>
+  </div>
+  ${canEdit ? `<h3>Naya Ward Jodo</h3>
+  <form id="wardForm" class="inline-form">
+    <input name="name" required placeholder="Ward naam">
+    <input name="ward_type" placeholder="Type, jaise ICU / General">
+    <input name="total_beds" type="number" min="0" required placeholder="Kul beds">
+    <input name="occupied_beds" type="number" min="0" value="0" placeholder="Bhare beds">
+    <button class="btn btn-primary btn-small" type="submit">Ward Jodo</button>
+  </form>` : ""}
+  ${edit && canEdit ? `<form id="wardEditForm" class="edit-form"><h3>Ward Edit — ${esc(edit.name)}</h3>
+    <input type="hidden" name="id" value="${esc(edit.id)}">
+    <label>Ward naam<input name="name" required value="${esc(edit.name)}"></label>
+    <label>Type<input name="ward_type" value="${esc(edit.ward_type || "")}"></label>
+    <label>Kul beds<input name="total_beds" type="number" min="0" required value="${esc(edit.total_beds)}"></label>
+    <label>Bhare beds<input name="occupied_beds" type="number" min="0" required value="${esc(edit.occupied_beds)}"></label>
+    <div class="row-btns"><button class="btn btn-primary btn-small" type="submit">Save Karo</button>
+    <button class="btn btn-small" data-edit-cancel type="button">Cancel</button></div></form>` : ""}
+  <div class="table-wrap"><table>
+    <tr><th>Ward</th><th>Type</th><th>Kul Beds</th><th>Bhare</th><th>Khali</th>${canEdit ? "<th>Action</th>" : ""}</tr>
+    ${dashData.wards.length ? dashData.wards.map((w) => {
       const free = Math.max(0, w.total_beds - w.occupied_beds);
       const color = free === 0 ? "var(--red)" : free <= 2 ? "var(--yellow)" : "var(--green)";
-      return `<tr><td>${esc(w.name)}</td><td>${w.total_beds}</td><td>${w.occupied_beds}</td>
+      return `<tr><td>${esc(w.name)}</td><td>${esc(w.ward_type || "-")}</td>
+        <td>${w.total_beds}</td><td>${w.occupied_beds}</td>
         <td style="color:${color};font-weight:800">${free}</td>
         ${canEdit ? `<td><input type="number" min="0" max="${w.total_beds}" value="${w.occupied_beds}"
-          data-ward-occ="${esc(w.id)}" style="width:80px;padding:7px;border:1px solid var(--line);border-radius:8px"></td>` : ""}
+          data-ward-occ="${esc(w.id)}" title="Bhare beds badlo"
+          style="width:72px;padding:7px;border:1px solid var(--line);border-radius:8px">
+          <button class="btn btn-small" data-edit="ward:${esc(w.id)}" type="button">Edit</button>
+          <button class="btn btn-danger btn-small" data-ward-del="${esc(w.id)}" type="button">Delete</button></td>` : ""}
       </tr>`;
-    }).join("")}
+    }).join("") : '<tr><td colspan="6" class="muted">Abhi koi ward nahi hai.</td></tr>'}
   </table></div>`;
 }
 
@@ -391,29 +573,50 @@ function viewPharmacy() {
 
 function viewBilling() {
   const canEdit = ["admin", "billing"].includes(profile.role);
+  const edit = dashData.bills.find((b) => b.id === editing.bill);
+  const statusOpts = (cur) => ["pending", "partial", "paid"].map((x) =>
+    `<option ${x === cur ? "selected" : ""}>${x}</option>`).join("");
   return `<h2>Billing</h2>
-    ${canEdit ? `<form id="billForm" class="inline-form">
+    ${canEdit ? `<h3>Naya Bill Banao</h3>
+    <form id="billForm" class="inline-form">
       <input name="patient_name" required placeholder="Patient naam">
       <input name="amount" type="number" min="0" required placeholder="Bill rakam">
       <input name="paid_amount" type="number" min="0" value="0" placeholder="Mila hua">
+      <input name="bill_date" type="date" value="${todayStr()}">
+      <select name="status"><option value="">Status apne aap</option>${statusOpts("")}</select>
+      <input name="notes" placeholder="Notes, jaise OPD / dawa">
       <button class="btn btn-primary btn-small" type="submit">Bill Banao</button>
     </form>` : ""}
+    ${edit && canEdit ? `<form id="billEditForm" class="edit-form"><h3>Bill Edit — ${esc(edit.patient_name)}</h3>
+      <input type="hidden" name="id" value="${esc(edit.id)}">
+      <label>Patient naam<input name="patient_name" required value="${esc(edit.patient_name)}"></label>
+      <label>Bill rakam<input name="amount" type="number" min="0" required value="${esc(edit.amount)}"></label>
+      <label>Mila hua paisa<input name="paid_amount" type="number" min="0" required value="${esc(edit.paid_amount)}"></label>
+      <label>Status<select name="status">${statusOpts(edit.status)}</select></label>
+      <label>Tareekh<input name="bill_date" type="date" required value="${esc(edit.bill_date)}"></label>
+      <label>Notes<input name="notes" value="${esc(edit.notes || "")}"></label>
+      <div class="row-btns"><button class="btn btn-primary btn-small" type="submit">Save Karo</button>
+      <button class="btn btn-small" data-edit-cancel type="button">Cancel</button></div></form>` : ""}
     <div class="table-wrap"><table>
-    <tr><th>Tareekh</th><th>Patient</th><th>Bill</th><th>Mila</th><th>Baaki</th><th>Status</th></tr>
+    <tr><th>Tareekh</th><th>Patient</th><th>Bill</th><th>Mila</th><th>Baaki</th><th>Status</th><th>Action</th></tr>
     ${dashData.bills.length ? dashData.bills.map((b) => `<tr>
-      <td>${esc(b.bill_date)}</td><td>${esc(b.patient_name)}</td>
+      <td>${esc(b.bill_date)}</td><td>${esc(b.patient_name)}${b.notes ? `<br><span class="muted">${esc(b.notes)}</span>` : ""}</td>
       <td>${money(b.amount)}</td><td>${money(b.paid_amount)}</td>
       <td>${money(Math.max(0, Number(b.amount) - Number(b.paid_amount)))}</td>
-      <td class="status ${esc(b.status)}">${esc(b.status)}</td></tr>`).join("")
-      : '<tr><td colspan="6" class="muted">Abhi koi bill nahi hai.</td></tr>'}
+      <td class="status ${esc(b.status)}">${esc(b.status)}</td>
+      <td><button class="btn btn-primary btn-small" data-bill-print="${esc(b.id)}" type="button">Print Bill</button>
+      ${canEdit ? `<button class="btn btn-small" data-edit="bill:${esc(b.id)}" type="button">Edit</button>
+      <button class="btn btn-danger btn-small" data-bill-del="${esc(b.id)}" type="button">Delete</button>` : ""}</td></tr>`).join("")
+      : '<tr><td colspan="7" class="muted">Abhi koi bill nahi hai.</td></tr>'}
     </table></div>`;
 }
 
 function viewAdmin() {
   return `<h2>Admin — Sab Kuch Badlo</h2>
-    <p class="muted">Yahan se doctors aur offers jodo/hatao. Hospital naam, number aur
-    Instagram <code>config.js</code> se badalte hain. Staff account/role Supabase
-    Authentication + profiles table se bante hain (README dekho).</p>
+    <p class="muted">Yahan se doctors jodo/edit/delete karo. Staff ke liye alag
+    <strong>Staff</strong> page hai. Hospital naam, number aur Instagram
+    <code>config.js</code> se badalte hain.</p>
+    ${editing.doctor ? doctorEditForm() : ""}
     <h3>Naya Doctor Jodo</h3>
     <form id="doctorForm" class="inline-form">
       <input name="name" required placeholder="Doctor naam">
@@ -427,7 +630,7 @@ function viewAdmin() {
       ${doctors.map((d) => `<tr><td>${esc(d.name)} ${d.is_demo ? '<span class="chip demo">DEMO</span>' : ""}</td>
         <td>${esc(d.department)}</td><td>${esc(d.timing || "-")}</td>
         <td>${d.fees != null ? money(d.fees) : "-"}</td>
-        <td><button class="btn btn-danger btn-small" data-doctor-del="${esc(d.id)}" type="button">Delete</button></td></tr>`).join("")}
+        <td><button class="btn btn-small" data-edit="doctor:${esc(d.id)}" type="button">Edit</button> <button class="btn btn-danger btn-small" data-doctor-del="${esc(d.id)}" type="button">Delete</button></td></tr>`).join("")}
     </table></div>
     <p class="muted">Offers Admin ke Offers page se bante hain. Wards/Pharmacy/Billing
     unke apne page se badalte hain.</p>`;
@@ -513,11 +716,60 @@ document.addEventListener("click", async (ev) => {
     await logActivity("doctor_delete", t.dataset.doctorDel);
     await reloadDash();
   }
+  if (t.dataset.edit) {
+    const [kind, id] = t.dataset.edit.split(":");
+    editing = { [kind]: id };
+    if (kind === "doctor" && activeSection !== "doctors") activeSection = "doctors";
+    renderSection();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (t.hasAttribute("data-edit-cancel")) { editing = {}; renderSection(); }
+  if (t.dataset.billPrint) {
+    const b = dashData.bills.find((x) => x.id === t.dataset.billPrint);
+    if (b) printBill(b);
+  }
+  if (t.dataset.billDel && sb && confirm("Ye bill delete kar dein?")) {
+    await sb.from("bills").delete().eq("id", t.dataset.billDel);
+    await logActivity("bill_delete", t.dataset.billDel);
+    await reloadDash();
+  }
+  if (t.dataset.wardDel && sb && confirm("Ye ward delete kar dein?")) {
+    await sb.from("wards").delete().eq("id", t.dataset.wardDel);
+    await logActivity("ward_delete", t.dataset.wardDel);
+    await reloadDash();
+  }
+  if (t.dataset.apptDel && sb && confirm("Ye appointment delete kar dein?")) {
+    await sb.from("appointments").delete().eq("id", t.dataset.apptDel);
+    await logActivity("appointment_delete", t.dataset.apptDel);
+    await reloadDash();
+  }
+  if (t.dataset.staffToggle && sb) {
+    const x = dashData.staff.find((y) => y.id === t.dataset.staffToggle);
+    if (x && confirm(x.is_active ? "Is staff ka login band kar dein?" : "Is staff ka login chalu kar dein?")) {
+      const { error } = await sb.from("profiles")
+        .update({ is_active: !x.is_active }).eq("id", x.id);
+      if (error) { alert("Save nahi hua: " + error.message); return; }
+      await logActivity("staff_toggle", x.full_name || x.id);
+      await reloadDash();
+    }
+  }
+  if (t.dataset.staffDel && sb && confirm("Staff profile delete kar dein? Login band ho jayega.")) {
+    const { error } = await sb.from("profiles").delete().eq("id", t.dataset.staffDel);
+    if (error) { alert("Delete nahi hua: " + error.message); return; }
+    await logActivity("staff_delete", t.dataset.staffDel);
+    await reloadDash();
+  }
+  if (t.dataset.pendingStaffDel != null) {
+    const list = JSON.parse(localStorage.getItem("anvi_pending_staff") || "[]");
+    list.splice(Number(t.dataset.pendingStaffDel), 1);
+    localStorage.setItem("anvi_pending_staff", JSON.stringify(list));
+    renderSection();
+  }
 });
 
 document.addEventListener("submit", async (ev) => {
   const id = ev.target.id;
-  if (!["walkinForm", "offerForm", "doctorForm", "pharmaForm", "billForm"].includes(id)) return;
+  if (!["walkinForm", "offerForm", "doctorForm", "pharmaForm", "billForm", "staffForm", "staffEditForm", "wardForm", "wardEditForm", "billEditForm", "doctorEditForm", "apptEditForm"].includes(id)) return;
   ev.preventDefault();
   if (!sb) { alert("Demo mode hai — Supabase config dalne ke baad ye save hoga."); return; }
   const f = new FormData(ev.target);
@@ -554,11 +806,77 @@ document.addEventListener("submit", async (ev) => {
     res = await sb.from("bills").insert({
       patient_name: String(f.get("patient_name")).trim(),
       amount, paid_amount: paid,
-      status: paid >= amount && amount > 0 ? "paid" : paid > 0 ? "partial" : "pending",
+      status: f.get("status") || (paid >= amount && amount > 0 ? "paid" : paid > 0 ? "partial" : "pending"),
+      bill_date: String(f.get("bill_date") || todayStr()),
+      notes: String(f.get("notes") || ""),
       created_by: session.user.id
     });
+  } else if (id === "staffForm") {
+    const list = JSON.parse(localStorage.getItem("anvi_pending_staff") || "[]");
+    list.push({
+      full_name: String(f.get("full_name")).trim(),
+      email: String(f.get("email")).trim(),
+      role: String(f.get("role")), phone: String(f.get("phone") || "").trim()
+    });
+    localStorage.setItem("anvi_pending_staff", JSON.stringify(list));
+    alert("Staff pending list me jud gaya. Login chalu karne ke liye Supabase Authentication me isi email se user banao, fir yahan role/active set karo.");
+    renderSection(); return;
+  } else if (id === "staffEditForm") {
+    res = await sb.from("profiles").update({
+      full_name: String(f.get("full_name")).trim(),
+      role: String(f.get("role")),
+      phone: String(f.get("phone") || "").trim(),
+      is_active: f.get("is_active") === "true"
+    }).eq("id", String(f.get("id")));
+  } else if (id === "wardForm") {
+    res = await sb.from("wards").insert({
+      name: String(f.get("name")).trim(),
+      ward_type: String(f.get("ward_type") || "General").trim() || "General",
+      total_beds: Number(f.get("total_beds") || 0),
+      occupied_beds: Number(f.get("occupied_beds") || 0)
+    });
+  } else if (id === "wardEditForm") {
+    const total = Number(f.get("total_beds") || 0), occ = Number(f.get("occupied_beds") || 0);
+    if (occ > total) { alert("Bhare beds kul beds se zyada nahi ho sakte."); return; }
+    res = await sb.from("wards").update({
+      name: String(f.get("name")).trim(),
+      ward_type: String(f.get("ward_type") || "General").trim() || "General",
+      total_beds: total, occupied_beds: occ
+    }).eq("id", String(f.get("id")));
+  } else if (id === "billEditForm") {
+    res = await sb.from("bills").update({
+      patient_name: String(f.get("patient_name")).trim(),
+      amount: Number(f.get("amount") || 0),
+      paid_amount: Number(f.get("paid_amount") || 0),
+      status: String(f.get("status")),
+      bill_date: String(f.get("bill_date") || todayStr()),
+      notes: String(f.get("notes") || "")
+    }).eq("id", String(f.get("id")));
+  } else if (id === "doctorEditForm") {
+    res = await sb.from("doctors").update({
+      name: String(f.get("name")).trim(),
+      department: String(f.get("department")).trim(),
+      qualification: String(f.get("qualification") || ""),
+      timing: String(f.get("timing") || ""),
+      fees: f.get("fees") ? Number(f.get("fees")) : null,
+      is_active: f.get("is_active") === "true"
+    }).eq("id", String(f.get("id")));
+  } else if (id === "apptEditForm") {
+    res = await sb.from("appointments").update({
+      patient_name: String(f.get("patient_name")).trim(),
+      age: f.get("age") ? Number(f.get("age")) : null,
+      phone: String(f.get("phone")).trim(),
+      department: String(f.get("department")),
+      preferred_date: String(f.get("preferred_date") || todayStr()),
+      preferred_time: String(f.get("preferred_time") || ""),
+      problem: String(f.get("problem") || ""),
+      status: String(f.get("status")),
+      opd_note: String(f.get("opd_note") || ""),
+      followup_date: f.get("followup_date") || null
+    }).eq("id", String(f.get("id")));
   }
   if (res && res.error) { alert("Save nahi hua: " + res.error.message); return; }
+  editing = {};
   await logActivity(id, "");
   await reloadDash();
 });
