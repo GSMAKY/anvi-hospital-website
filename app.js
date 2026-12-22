@@ -15,6 +15,337 @@ const esc = (v) => String(v == null ? "" : v)
 const todayStr = () => new Date().toISOString().slice(0, 10);
 const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 
+/* ---------- Hindi / English language ---------- */
+const LANG = localStorage.getItem("anvi_lang") === "en" ? "en" : "hi";
+/* [asal text, Hindi (Devanagari), English] — doctor ke naam, number aur
+   hospital ka naam jaan-boojh kar nahi badle gaye hain. */
+const I18N = [
+  ["DEMO mode: Supabase config abhi nahi dala hai, isliye data isi browser me rahega.", "डेमो मोड: Supabase कॉन्फ़िग अभी नहीं डाला है, इसलिए डेटा इसी ब्राउज़र में रहेगा।", "DEMO mode: Supabase config is not added yet, so data will stay in this browser."],
+  ["Asal live ke liye", "असली लाइव के लिए", "For the real live site, add the Supabase URL and anon key in"],
+  ["me Supabase URL aur anon key daalo (README dekho).", "में Supabase URL और anon key डालो (README देखें)।", "(see README)."],
+  ["Aapki sehat, hamari zimmedari", "आपकी सेहत, हमारी ज़िम्मेदारी", "Your health, our responsibility"],
+  ["Dhanyavaad. Aapki sehat, hamari zimmedari.", "धन्यवाद। आपकी सेहत, हमारी ज़िम्मेदारी।", "Thank you. Your health, our responsibility."],
+  ["Appointment Book Karo", "अपॉइंटमेंट बुक करें", "Book Appointment"],
+  ["Instagram par DM karo", "Instagram पर DM करें", "DM on Instagram"],
+  ["📍 Google Maps par raasta dekho", "📍 Google Maps पर रास्ता देखें", "📍 Get directions on Google Maps"],
+  ["Emergency me turant call karein:", "आपातकाल में तुरंत कॉल करें:", "In an emergency, call immediately:"],
+  ["Appointment + Token", "अपॉइंटमेंट + टोकन", "Appointment + Token"],
+  ["2 Number", "2 नंबर", "2 Numbers"],
+  ["Sampark ke liye", "संपर्क के लिए", "For contact"],
+  ["Hamare Doctors", "हमारे डॉक्टर", "Our Doctors"],
+  ["Timing aur fees asal jaankari milte hi update hongi.", "समय और फ़ीस असली जानकारी मिलते ही अपडेट होंगी।", "Timings and fees will be updated as soon as the real details are available."],
+  ["OPD Timing jald update hogi", "OPD का समय जल्द अपडेट होगा", "OPD timing will be updated soon"],
+  ["Fees jald update hogi — jaankari ke liye call karein", "फ़ीस जल्द अपडेट होगी — जानकारी के लिए कॉल करें", "Fees will be updated soon — please call for details"],
+  ["OPD Timing:", "OPD का समय:", "OPD Timing:"],
+  ["Koi bhi / baad me tay hoga", "कोई भी / बाद में तय होगा", "Any / to be decided later"],
+  ["Form bharo, token number milega. Hospital se sampark karke samay pakka kiya jayega.", "फ़ॉर्म भरें, टोकन नंबर मिलेगा। अस्पताल से संपर्क करके समय पक्का किया जाएगा।", "Fill the form to get a token number. The hospital will contact you to confirm the time."],
+  ["Patient ka naam", "मरीज का नाम", "Patient name"],
+  ["Poora naam", "पूरा नाम", "Full name"],
+  ["Umar", "उम्र", "Age"],
+  ["Saal", "साल", "Years"],
+  ["Mobile number", "मोबाइल नंबर", "Mobile number"],
+  ["10 ank ka number", "10 अंकों का नंबर", "10-digit number"],
+  ["Tareekh", "तारीख़", "Date"],
+  ["Samay (agar pasand ho)", "समय (अगर पसंद हो)", "Time (if preferred)"],
+  ["Dikkat / bimari ke baare me", "दिक्कत / बीमारी के बारे में", "About the problem / illness"],
+  ["Jaise: pet me dard, bukhar, chot...", "जैसे: पेट में दर्द, बुखार, चोट...", "For example: stomach pain, fever, injury..."],
+  ["Privacy Notice:", "गोपनीयता सूचना:", "Privacy Notice:"],
+  ["Aapki jaankari (naam, mobile, dikkat) sirf appointment aur hospital sampark ke liye istemaal hogi.", "आपकी जानकारी (नाम, मोबाइल, दिक्कत) सिर्फ़ अपॉइंटमेंट और अस्पताल संपर्क के लिए इस्तेमाल होगी।", "Your details (name, mobile, problem) will be used only for the appointment and hospital contact."],
+  ["Ye jaankari public ko nahi dikhti, sirf hospital staff login karke dekh sakta hai. Bimari ki jaankari utni hi likhein jitni zaroori ho.", "यह जानकारी जनता को नहीं दिखती, सिर्फ़ अस्पताल स्टाफ लॉगिन करके देख सकता है। बीमारी की जानकारी उतनी ही लिखें जितनी ज़रूरी हो।", "This information is not visible to the public; only hospital staff can see it after logging in. Please share only as much health information as needed."],
+  ["Main sahmat hoon ki meri jaankari appointment ke liye hospital ke paas save ho aur hospital mujhe call/DM kar sake.", "मैं सहमत हूँ कि मेरी जानकारी अपॉइंटमेंट के लिए अस्पताल के पास सेव हो और अस्पताल मुझे कॉल/DM कर सके।", "I agree that my details may be saved by the hospital for the appointment and the hospital may call/DM me."],
+  ["Appointment Bhejo", "अपॉइंटमेंट भेजें", "Send Appointment"],
+  ["Turant madad chahiye to online form ka intezaar na karein, seedha call karein.", "तुरंत मदद चाहिए तो ऑनलाइन फ़ॉर्म का इंतज़ार न करें, सीधा कॉल करें।", "If you need urgent help, do not wait for the online form — call directly."],
+  ["Gambhir haalat me nazdeeki emergency seva / 108 ambulance bhi bulayein.", "गंभीर हालत में नज़दीकी आपातकालीन सेवा / 108 एम्बुलेंस भी बुलाएँ।", "In a serious condition, also call the nearest emergency service / 108 ambulance."],
+  ["appointment ke liye DM karein", "अपॉइंटमेंट के लिए DM करें", "DM for an appointment"],
+  ["Hospital tak pahunchne ke liye upar wale Maps button par click karein. OPD timing jald yahan jodi jayegi.", "अस्पताल तक पहुँचने के लिए ऊपर वाले Maps बटन पर क्लिक करें। OPD का समय जल्द यहाँ जोड़ा जाएगा।", "Click the Maps button above for directions to the hospital. OPD timings will be added here soon."],
+  ["Sirf hospital staff ke liye. Login Supabase Auth se hota hai, password server par check hota hai.", "सिर्फ़ अस्पताल स्टाफ के लिए। लॉगिन Supabase Auth से होता है, पासवर्ड सर्वर पर जाँचा जाता है।", "For hospital staff only. Login uses Supabase Auth; the password is checked on the server."],
+  ["1. Apna role chunein", "1. अपना रोल चुनें", "1. Choose your role"],
+  ["2. Fir apni email aur password daalein. Har role ko sirf uske kaam ke page dikhenge.", "2. फिर अपनी ईमेल और पासवर्ड डालें। हर रोल को सिर्फ़ उसके काम के पेज दिखेंगे।", "2. Then enter your email and password. Each role sees only its own pages."],
+  ["Login Karo", "लॉगिन करें", "Log In"],
+  ["Naya staff account Admin Supabase se banata hai. Account band (inactive) ho to Admin se chalu karwao.", "नया स्टाफ अकाउंट एडमिन Supabase से बनाता है। अकाउंट बंद हो तो एडमिन से चालू करवाएँ।", "The Admin creates new staff accounts in Supabase. If your account is inactive, ask the Admin to activate it."],
+  ["← Website par wapas", "← वेबसाइट पर वापस", "← Back to website"],
+  ["Pehle privacy sahmati (consent) par tick karein.", "पहले गोपनीयता सहमति पर टिक करें।", "Please tick the privacy consent first."],
+  ["Bhej rahe hain...", "भेज रहे हैं...", "Sending..."],
+  ["Booking save nahi hui. Kripya call karein:", "बुकिंग सेव नहीं हुई। कृपया कॉल करें:", "The booking could not be saved. Please call:"],
+  ["Appointment mil gayi. Aapka token:", "अपॉइंटमेंट मिल गई। आपका टोकन:", "Appointment received. Your token:"],
+  [". Hospital se call karke samay pakka kiya jayega.", "। अस्पताल से कॉल करके समय पक्का किया जाएगा।", ". The hospital will call to confirm the time."],
+  ["Supabase config abhi nahi dala hai, isliye asal login nahi chalega. README ke steps se config.js bharo.", "Supabase कॉन्फ़िग अभी नहीं डाला है, इसलिए असली लॉगिन नहीं चलेगा। README के चरणों से config.js भरें।", "Supabase config is not added yet, so real login will not work. Fill config.js using the README steps."],
+  ["Pehle apna role chunein (Admin / Doctor / Receptionist / Nurse / Pharmacy / Billing).", "पहले अपना रोल चुनें (एडमिन / डॉक्टर / रिसेप्शनिस्ट / नर्स / फार्मेसी / बिलिंग)।", "Choose your role first (Admin / Doctor / Receptionist / Nurse / Pharmacy / Billing)."],
+  ["Login ho raha hai...", "लॉगिन हो रहा है...", "Logging in..."],
+  ["Login nahi hua: email/password galat hai ya account band hai.", "लॉगिन नहीं हुआ: ईमेल/पासवर्ड गलत है या अकाउंट बंद है।", "Login failed: the email/password is wrong or the account is inactive."],
+  ["Role galat chuna hai. Is account ka asal role", "रोल गलत चुना है। इस अकाउंट का असली रोल", "Wrong role selected. This account's actual role is"],
+  ["hai — upar wahi role chun kar dobara login karein.", "है — ऊपर वही रोल चुनकर दोबारा लॉगिन करें।", "— select that role above and log in again."],
+  ["Account abhi chalu nahi hai. Admin se role dekar activate karwao.", "अकाउंट अभी चालू नहीं है। एडमिन से रोल देकर सक्रिय करवाएँ।", "This account is not active yet. Ask the Admin to assign a role and activate it."],
+  ["Admin Report Dashboard", "एडमिन रिपोर्ट डैशबोर्ड", "Admin Report Dashboard"],
+  ["ICU beds full hain.", "ICU बेड भरे हुए हैं।", "ICU beds are full."],
+  ["appointment pending hain — confirm karo.", "अपॉइंटमेंट लंबित हैं — पक्का करें।", "appointments are pending — please confirm them."],
+  ["Pharmacy me", "फार्मेसी में", "In pharmacy,"],
+  ["item kam stock par hain.", "आइटम कम स्टॉक पर हैं।", "items are low in stock."],
+  ["Aaj ke Patients / Appointments", "आज के मरीज / अपॉइंटमेंट", "Today's Patients / Appointments"],
+  ["Khali Beds (kul)", "खाली बेड (कुल)", "Free Beds (total)"],
+  ["Aaj ka Revenue (mila hua)", "आज की आय (मिली हुई)", "Today's Revenue (received)"],
+  ["Doctors (list me)", "डॉक्टर (सूची में)", "Doctors (in list)"],
+  ["Pending Appointments", "लंबित अपॉइंटमेंट", "Pending Appointments"],
+  ["Pichhle 7 din — Appointments", "पिछले 7 दिन — अपॉइंटमेंट", "Last 7 days — Appointments"],
+  ["Department ke hisaab se", "विभाग के हिसाब से", "By department"],
+  ["Ward-wise Bed Occupancy", "वार्ड के हिसाब से बेड स्थिति", "Ward-wise Bed Occupancy"],
+  ["Haal ki Appointments", "हाल की अपॉइंटमेंट", "Recent Appointments"],
+  ["Abhi koi appointment nahi hai.", "अभी कोई अपॉइंटमेंट नहीं है।", "There are no appointments yet."],
+  ["Badlo", "बदलें", "Change"],
+  ["Last 7 Days", "पिछले 7 दिन", "Last 7 Days"],
+  ["Monthly", "महीने का", "Monthly"],
+  ["Sab Department", "सभी विभाग", "All Departments"],
+  ["CSV Export", "CSV निर्यात", "CSV Export"],
+  ["Print / PDF", "प्रिंट / PDF", "Print / PDF"],
+  ["Naya Patient (Walk-in) Jodo", "नया मरीज (वॉक-इन) जोड़ें", "Add New Patient (Walk-in)"],
+  ["Patient naam", "मरीज का नाम", "Patient name"],
+  ["Dikkat", "दिक्कत", "Problem"],
+  ["Token Do", "टोकन दें", "Give Token"],
+  ["List (", "सूची (", "List ("],
+  ["Appointment Edit", "अपॉइंटमेंट बदलें", "Edit Appointment"],
+  ["OPD Note", "OPD नोट", "OPD Note"],
+  ["Follow-up tareekh", "फॉलो-अप तारीख़", "Follow-up date"],
+  ["Save Karo", "सेव करें", "Save"],
+  ["Staff — Add / Edit / Delete", "स्टाफ — जोड़ें / बदलें / हटाएँ", "Staff — Add / Edit / Delete"],
+  ["Zaroori note:", "ज़रूरी नोट:", "Important note:"],
+  ["Asal login account Supabase Auth se banta hai", "असली लॉगिन अकाउंट Supabase Auth से बनता है", "The real login account is created in Supabase Auth"],
+  ["aur abhi website se naya sign-up", "और अभी वेबसाइट से नया साइन-अप", "and new sign-up from the website is currently"],
+  ["band", "बंद", "disabled"],
+  ["hai. Isliye yahan staff jodne par", "है। इसलिए यहाँ स्टाफ जोड़ने पर", ". So adding staff here creates"],
+  ["sirf pending entry banti hai. Login chalu karne ke liye Admin ko Supabase Dashboard >", "सिर्फ़ लंबित एंट्री बनती है। लॉगिन चालू करने के लिए एडमिन को Supabase Dashboard >", "only a pending entry. To activate login, the Admin must go to Supabase Dashboard >"],
+  ["Authentication > Users > Add user me wahi email aur password banana hoga.", "Authentication > Users > Add user में वही ईमेल और पासवर्ड बनाना होगा।", "Authentication > Users > Add user and create the same email and password."],
+  ["Uske baad staff neeche list me dikhega — yahan se uska role, naam, phone aur", "उसके बाद स्टाफ नीचे सूची में दिखेगा — यहाँ से उसका रोल, नाम, फ़ोन और", "After that the staff member will appear in the list below — from here you can change their role, name, phone and"],
+  ["active/band badal sakte ho.", "चालू/बंद बदल सकते हैं।", "active/inactive status."],
+  ["Naya Staff Jodo", "नया स्टाफ जोड़ें", "Add New Staff"],
+  ["Staff naam", "स्टाफ का नाम", "Staff name"],
+  ["Email (login ke liye)", "ईमेल (लॉगिन के लिए)", "Email (for login)"],
+  ["Staff Jodo", "स्टाफ जोड़ें", "Add Staff"],
+  ["Pending Staff (Supabase me user banana baaki)", "लंबित स्टाफ (Supabase में यूज़र बनाना बाकी)", "Pending Staff (user still to be created in Supabase)"],
+  ["Password ke baare me:", "पासवर्ड के बारे में:", "About passwords:"],
+  ["Staff ka asal password", "स्टाफ का असली पासवर्ड", "A staff member's real password"],
+  ["koi nahi dekh sakta — Admin bhi nahi. Supabase password ko hash karke rakhta hai,", "कोई नहीं देख सकता — एडमिन भी नहीं। Supabase पासवर्ड को हैश करके रखता है,", "cannot be seen by anyone — not even the Admin. Supabase stores passwords hashed,"],
+  ["isliye password dikhana mumkin nahi hai. Koi staff password bhool jaye to neeche", "इसलिए पासवर्ड दिखाना संभव नहीं है। कोई स्टाफ पासवर्ड भूल जाए तो नीचे", "so showing the password is not possible. If a staff member forgets their password, use"],
+  ["\"Password Reset Link Bhejo\"", "\"पासवर्ड रीसेट लिंक भेजें\"", "\"Send Password Reset Link\""],
+  ["dabayein, uski email par naya password", "दबाएँ, उसकी ईमेल पर नया पासवर्ड", "below; a link to create a new password will be sent to their email."],
+  ["banane ka link chala jayega.", "बनाने का लिंक चला जाएगा।", ""],
+  ["Chalu Staff List", "चालू स्टाफ सूची", "Active Staff List"],
+  ["Staff Edit", "स्टाफ बदलें", "Edit Staff"],
+  ["Login ID (Email)", "लॉगिन ID (ईमेल)", "Login ID (Email)"],
+  ["staff ki email", "स्टाफ की ईमेल", "staff email"],
+  ["Halat", "स्थिति", "Status"],
+  ["Active (chalu)", "सक्रिय (चालू)", "Active"],
+  ["Email save nahi hai — schema update chalao", "ईमेल सेव नहीं है — स्कीमा अपडेट चलाएँ", "Email not saved — run the schema update"],
+  ["Password Reset Link Bhejo", "पासवर्ड रीसेट लिंक भेजें", "Send Password Reset Link"],
+  ["Band Karo", "बंद करें", "Deactivate"],
+  ["Chalu Karo", "चालू करें", "Activate"],
+  ["Abhi koi staff profile nahi hai.", "अभी कोई स्टाफ प्रोफ़ाइल नहीं है।", "There are no staff profiles yet."],
+  ["Delete karne par staff ka profile hat jayega aur login band ho jayega.", "हटाने पर स्टाफ की प्रोफ़ाइल हट जाएगी और लॉगिन बंद हो जाएगा।", "Deleting removes the staff profile and disables login."],
+  ["Asal Auth user Supabase se alag se hatana hoga.", "असली Auth यूज़र Supabase से अलग से हटाना होगा।", "The actual Auth user must be removed separately in Supabase."],
+  ["Print window khul nahi paya — browser me popup allow karo.", "प्रिंट विंडो खुल नहीं पाई — ब्राउज़र में पॉपअप अनुमति दें।", "The print window could not open — allow popups in the browser."],
+  ["HOSPITAL BILL / RASID", "अस्पताल बिल / रसीद", "HOSPITAL BILL / RECEIPT"],
+  ["Sampark:", "संपर्क:", "Contact:"],
+  ["Bill No:", "बिल नंबर:", "Bill No:"],
+  ["Tareekh:", "तारीख़:", "Date:"],
+  ["Patient ka naam:", "मरीज का नाम:", "Patient name:"],
+  ["Vivaran", "विवरण", "Description"],
+  ["Rakam", "रकम", "Amount"],
+  ["Hospital bill", "अस्पताल बिल", "Hospital bill"],
+  ["Mila hua (paid)", "मिला हुआ", "Received (paid)"],
+  ["Baaki rakam (due)", "बाकी रकम", "Balance due"],
+  ["Patient / Parivar ke hastakshar", "मरीज / परिवार के हस्ताक्षर", "Patient / Family signature"],
+  ["Hospital ki taraf se hastakshar", "अस्पताल की ओर से हस्ताक्षर", "Hospital signature"],
+  ["Doctor Edit", "डॉक्टर बदलें", "Edit Doctor"],
+  ["Chalu (website par dikhe)", "चालू (वेबसाइट पर दिखे)", "Active (shown on website)"],
+  ["Band (na dikhe)", "बंद (न दिखे)", "Inactive (hidden)"],
+  ["Naya doctor Admin page se jodte hain.", "नया डॉक्टर एडमिन पेज से जोड़ते हैं।", "New doctors are added from the Admin page."],
+  ["Offers — Sirf Staff Ke Liye", "ऑफ़र — सिर्फ़ स्टाफ के लिए", "Offers — Staff Only"],
+  ["Ye offers public website par nahi dikhte.", "ये ऑफ़र सार्वजनिक वेबसाइट पर नहीं दिखते।", "These offers are not shown on the public website."],
+  ["Offer ka naam", "ऑफ़र का नाम", "Offer name"],
+  ["Discount, jaise 20% off", "छूट, जैसे 20% off", "Discount, e.g. 20% off"],
+  ["Offer Jodo", "ऑफ़र जोड़ें", "Add Offer"],
+  ["Abhi koi offer nahi hai.", "अभी कोई ऑफ़र नहीं है।", "There are no offers yet."],
+  ["Kul Beds", "कुल बेड", "Total Beds"],
+  ["Bhare Beds", "भरे बेड", "Occupied Beds"],
+  ["Khali Beds", "खाली बेड", "Free Beds"],
+  ["Naya Ward Jodo", "नया वार्ड जोड़ें", "Add New Ward"],
+  ["Ward naam", "वार्ड का नाम", "Ward name"],
+  ["Type, jaise ICU / General", "प्रकार, जैसे ICU / General", "Type, e.g. ICU / General"],
+  ["Kul beds", "कुल बेड", "Total beds"],
+  ["Bhare beds", "भरे बेड", "Occupied beds"],
+  ["Ward Jodo", "वार्ड जोड़ें", "Add Ward"],
+  ["Ward Edit", "वार्ड बदलें", "Edit Ward"],
+  ["Bhare beds badlo", "भरे बेड बदलें", "Change occupied beds"],
+  ["Abhi koi ward nahi hai.", "अभी कोई वार्ड नहीं है।", "There are no wards yet."],
+  ["Pharmacy Stock", "फार्मेसी स्टॉक", "Pharmacy Stock"],
+  ["Dawa / item naam", "दवा / आइटम का नाम", "Medicine / item name"],
+  ["Item Jodo", "आइटम जोड़ें", "Add Item"],
+  ["Kam stock", "कम स्टॉक", "Low stock"],
+  ["Theek hai", "ठीक है", "OK"],
+  ["Abhi koi item nahi hai.", "अभी कोई आइटम नहीं है।", "There are no items yet."],
+  ["Naya Bill Banao", "नया बिल बनाएँ", "Create New Bill"],
+  ["Bill rakam", "बिल रकम", "Bill amount"],
+  ["Mila hua", "मिला हुआ", "Received"],
+  ["Status apne aap", "स्थिति अपने आप", "Status automatic"],
+  ["Notes, jaise OPD / dawa", "नोट, जैसे OPD / दवा", "Notes, e.g. OPD / medicine"],
+  ["Bill Banao", "बिल बनाएँ", "Create Bill"],
+  ["Bill Edit", "बिल बदलें", "Edit Bill"],
+  ["Mila hua paisa", "मिला हुआ पैसा", "Amount received"],
+  ["Print Bill", "बिल प्रिंट करें", "Print Bill"],
+  ["Baaki", "बाकी", "Balance"],
+  ["Mila", "मिला", "Received"],
+  ["Bill", "बिल", "Bill"],
+  ["Abhi koi bill nahi hai.", "अभी कोई बिल नहीं है।", "There are no bills yet."],
+  ["Admin — Sab Kuch Badlo", "एडमिन — सब कुछ बदलें", "Admin — Change Everything"],
+  ["Admin — Sab Badlo", "एडमिन — सब बदलें", "Admin — Change All"],
+  ["Yahan se doctors jodo/edit/delete karo. Staff ke liye alag", "यहाँ से डॉक्टर जोड़ें/बदलें/हटाएँ। स्टाफ के लिए अलग", "Add/edit/delete doctors here. For staff there is a separate"],
+  ["page hai. Hospital naam, number aur Instagram", "पेज है। अस्पताल का नाम, नंबर और Instagram", "page. Hospital name, numbers and Instagram are changed in"],
+  ["se badalte hain.", "से बदलते हैं।", "."],
+  ["Naya Doctor Jodo", "नया डॉक्टर जोड़ें", "Add New Doctor"],
+  ["Doctor naam", "डॉक्टर का नाम", "Doctor name"],
+  ["Timing, jaise 10AM-2PM", "समय, जैसे 10AM-2PM", "Timing, e.g. 10AM-2PM"],
+  ["Doctor Jodo", "डॉक्टर जोड़ें", "Add Doctor"],
+  ["Offers Admin ke Offers page se bante hain. Wards/Pharmacy/Billing", "ऑफ़र एडमिन के ऑफ़र पेज से बनते हैं। वार्ड/फार्मेसी/बिलिंग", "Offers are created from the Admin Offers page. Wards/Pharmacy/Billing"],
+  ["unke apne page se badalte hain.", "उनके अपने पेज से बदलते हैं।", "are changed from their own pages."],
+  ["Ye offer delete kar dein?", "यह ऑफ़र हटा दें?", "Delete this offer?"],
+  ["Ye doctor list se hata dein?", "यह डॉक्टर सूची से हटा दें?", "Remove this doctor from the list?"],
+  ["Ye bill delete kar dein?", "यह बिल हटा दें?", "Delete this bill?"],
+  ["Ye ward delete kar dein?", "यह वार्ड हटा दें?", "Delete this ward?"],
+  ["Ye appointment delete kar dein?", "यह अपॉइंटमेंट हटा दें?", "Delete this appointment?"],
+  ["Is staff ka login band kar dein?", "इस स्टाफ का लॉगिन बंद कर दें?", "Deactivate this staff member's login?"],
+  ["Is staff ka login chalu kar dein?", "इस स्टाफ का लॉगिन चालू कर दें?", "Activate this staff member's login?"],
+  ["Save nahi hua:", "सेव नहीं हुआ:", "Could not save:"],
+  ["Staff profile delete kar dein? Login band ho jayega.", "स्टाफ प्रोफ़ाइल हटा दें? लॉगिन बंद हो जाएगा।", "Delete the staff profile? Login will be disabled."],
+  ["Delete nahi hua:", "हटाया नहीं गया:", "Could not delete:"],
+  ["par password reset link bhejein?", "पर पासवर्ड रीसेट लिंक भेजें?", "— send a password reset link to this email?"],
+  ["Link nahi gaya:", "लिंक नहीं गया:", "The link could not be sent:"],
+  ["Password reset link", "पासवर्ड रीसेट लिंक", "Password reset link sent to"],
+  ["par bhej diya gaya hai.", "पर भेज दिया गया है।", "."],
+  ["Demo mode hai — Supabase config dalne ke baad ye save hoga.", "डेमो मोड है — Supabase कॉन्फ़िग डालने के बाद यह सेव होगा।", "This is demo mode — it will save after the Supabase config is added."],
+  ["Staff pending list me jud gaya. Login chalu karne ke liye Supabase Authentication me isi email se user banao, fir yahan role/active set karo.", "स्टाफ लंबित सूची में जुड़ गया। लॉगिन चालू करने के लिए Supabase Authentication में इसी ईमेल से यूज़र बनाएँ, फिर यहाँ रोल/सक्रिय सेट करें।", "Staff added to the pending list. To activate login, create a user with this email in Supabase Authentication, then set the role/active status here."],
+  ["Bhare beds kul beds se zyada nahi ho sakte.", "भरे बेड कुल बेड से ज़्यादा नहीं हो सकते।", "Occupied beds cannot exceed total beds."],
+  ["Hatao", "हटाएँ", "Remove"],
+  ["Offers (Staff)", "ऑफ़र (स्टाफ)", "Offers (Staff)"],
+  ["Wards & Beds", "वार्ड और बेड", "Wards & Beds"],
+  ["Mahila (Gynecology)", "महिला (स्त्री रोग)", "Gynecology"],
+  ["Bachche (Pediatrics)", "बच्चे (बाल रोग)", "Pediatrics"],
+  ["Receptionist", "रिसेप्शनिस्ट", "Receptionist"],
+  ["reception", "रिसेप्शनिस्ट", "Receptionist"],
+  ["pending", "लंबित", "Pending"],
+  ["confirmed", "पक्का", "Confirmed"],
+  ["cancelled", "रद्द", "Cancelled"],
+  ["partial", "आंशिक", "Partial"],
+  ["paid", "भुगतान हो गया", "Paid"],
+  ["done", "हो गया", "Done"],
+  ["Today", "आज", "Today"],
+  ["Appointments", "अपॉइंटमेंट", "Appointments"],
+  ["Appointment", "अपॉइंटमेंट", "Appointment"],
+  ["Emergency", "आपातकाल", "Emergency"],
+  ["Sampark", "संपर्क", "Contact"],
+  ["Staff Login", "स्टाफ लॉगिन", "Staff Login"],
+  ["Dashboard", "डैशबोर्ड", "Dashboard"],
+  ["Logout", "लॉगआउट", "Logout"],
+  ["Doctors", "डॉक्टर", "Doctors"],
+  ["Doctor", "डॉक्टर", "Doctor"],
+  ["doctor", "डॉक्टर", "Doctor"],
+  ["Admin", "एडमिन", "Admin"],
+  ["admin", "एडमिन", "Admin"],
+  ["Nurse", "नर्स", "Nurse"],
+  ["nurse", "नर्स", "Nurse"],
+  ["Pharmacy", "फार्मेसी", "Pharmacy"],
+  ["pharmacy", "फार्मेसी", "Pharmacy"],
+  ["Billing", "बिलिंग", "Billing"],
+  ["billing", "बिलिंग", "Billing"],
+  ["Staff", "स्टाफ", "Staff"],
+  ["Offers", "ऑफ़र", "Offers"],
+  ["Department", "विभाग", "Department"],
+  ["Surgery", "सर्जरी", "Surgery"],
+  ["General", "सामान्य", "General"],
+  ["Ward", "वार्ड", "Ward"],
+  ["Beds", "बेड", "Beds"],
+  ["Khali", "खाली", "Free"],
+  ["Bhare", "भरे", "Occupied"],
+  ["Kul", "कुल", "Total"],
+  ["Type", "प्रकार", "Type"],
+  ["Action", "कार्रवाई", "Action"],
+  ["Edit", "बदलें", "Edit"],
+  ["Delete", "हटाएँ", "Delete"],
+  ["Cancel", "रद्द करें", "Cancel"],
+  ["Chalu", "चालू", "Active"],
+  ["Active", "सक्रिय", "Active"],
+  ["Band", "बंद", "Inactive"],
+  ["Naam", "नाम", "Name"],
+  ["Mobile", "मोबाइल", "Mobile"],
+  ["Patient", "मरीज", "Patient"],
+  ["Token", "टोकन", "Token"],
+  ["Status", "स्थिति", "Status"],
+  ["Email", "ईमेल", "Email"],
+  ["Password", "पासवर्ड", "Password"],
+  ["Role", "रोल", "Role"],
+  ["Timing", "समय", "Timing"],
+  ["Fees", "फ़ीस", "Fees"],
+  ["Qualification", "योग्यता", "Qualification"],
+  ["Notes", "नोट", "Notes"],
+  ["Detail", "विवरण", "Detail"],
+  ["Stock", "स्टॉक", "Stock"],
+  ["Item", "आइटम", "Item"],
+  ["Online", "ऑनलाइन", "Online"],
+  ["Call:", "कॉल:", "Call:"],
+  ["Call", "कॉल", "Call"],
+  ["Sab", "सभी", "All"],
+  ["Walk-in", "वॉक-इन", "Walk-in"],
+  ["Online Appointment", "ऑनलाइन अपॉइंटमेंट", "Online Appointment"],
+  ["Barabanki", "बाराबंकी", "Barabanki"]
+];
+const I18N_PAIRS = I18N
+  .map((e) => [e[0], LANG === "hi" ? e[1] : e[2]])
+  .filter((p) => p[0] && p[1] && p[0] !== p[1])
+  .sort((a, b) => b[0].length - a[0].length);
+function translateText(s) {
+  let out = String(s == null ? "" : s);
+  for (const [from, to] of I18N_PAIRS) {
+    if (out.includes(from)) out = out.split(from).join(to);
+  }
+  return out;
+}
+let i18nApplying = false;
+function applyI18n(root) {
+  if (i18nApplying || !root) return;
+  i18nApplying = true;
+  try {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const p = node.parentElement;
+        if (!p || p.closest("script,style,code,[data-no-i18n]")) return NodeFilter.FILTER_REJECT;
+        return node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n) => {
+      const opt = n.parentElement.closest("option");
+      if (opt && opt.getAttribute("value") === null) opt.value = opt.textContent;
+      const tr = translateText(n.nodeValue);
+      if (tr !== n.nodeValue) n.nodeValue = tr;
+    });
+    root.querySelectorAll("[placeholder],[title]").forEach((el) => {
+      if (el.closest("[data-no-i18n]")) return;
+      ["placeholder", "title"].forEach((attr) => {
+        const v = el.getAttribute(attr);
+        if (v) { const tr = translateText(v); if (tr !== v) el.setAttribute(attr, tr); }
+      });
+    });
+  } finally { i18nApplying = false; }
+}
+function setLanguage(lang) {
+  if (lang === LANG) return;
+  localStorage.setItem("anvi_lang", lang);
+  location.reload();
+}
+const _nativeAlert = window.alert.bind(window);
+const _nativeConfirm = window.confirm.bind(window);
+window.alert = (msg) => _nativeAlert(translateText(msg));
+window.confirm = (msg) => _nativeConfirm(translateText(msg));
+
 const DEMO_DOCTORS = [
   { id: "demo-1", name: "Dr. Pawan Kumar Yadav", department: "Surgery", timing: "", fees: null, is_demo: false },
   { id: "demo-2", name: "DEMO Doctor — General", department: "General", timing: "", fees: null, is_demo: true },
@@ -443,12 +774,16 @@ function staffEditForm() {
     <button class="btn btn-small" data-edit-cancel type="button">Cancel</button></div></form>`;
 }
 
+function logoSvg(size) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" role="img" aria-label="Anvi Hospital logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#084a82"/><stop offset=".55" stop-color="#0b5fa5"/><stop offset="1" stop-color="#0e9594"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="15" fill="url(#lg)"/><path d="M17 50 L32 13 L47 50" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="40" r="9" fill="#ffffff"/><path d="M29.5 34.5 h5 v3 h3 v5 h-3 v3 h-5 v-3 h-3 v-5 h3 z" fill="#d92d20"/></svg>`;
+}
+
 function printBill(b) {
   const due = Math.max(0, Number(b.amount || 0) - Number(b.paid_amount || 0));
   const billNo = "ANVI-" + String(b.id || "").slice(0, 8).toUpperCase();
   const w = window.open("", "_blank");
   if (!w) { alert("Print window khul nahi paya — browser me popup allow karo."); return; }
-  w.document.write(`<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8">
+  w.document.write(translateText(`<!DOCTYPE html><html lang="${LANG}"><head><meta charset="utf-8">
   <title>Bill ${billNo} — ${esc(CFG.HOSPITAL_NAME)}</title><style>
   @page{size:A4;margin:14mm} *{box-sizing:border-box}
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#17242e;margin:0}
@@ -466,7 +801,7 @@ function printBill(b) {
   .foot{text-align:center;color:#5b6b78;margin-top:22px;font-size:13px}
   @media print{body{margin:0}.bill{border-width:1.5px}}
   </style></head><body><div class="bill">
-  <div class="head"><h1>${esc(CFG.HOSPITAL_NAME)}</h1>
+  <div class="head"><div>${logoSvg(72)}</div><h1>${esc(CFG.HOSPITAL_NAME)}</h1>
   <p>${esc(CFG.HOSPITAL_PLACE)} · ${esc(CFG.DOCTOR_NAME)} (${esc(CFG.DOCTOR_DEPT)})</p>
   <p>Sampark: ${esc(CFG.PHONE_1)} / ${esc(CFG.PHONE_2)} · Instagram: @${esc(CFG.INSTAGRAM)}</p></div>
   <div class="title">HOSPITAL BILL / RASID</div>
@@ -481,7 +816,7 @@ function printBill(b) {
   <div class="sign"><div class="line">Patient / Parivar ke hastakshar</div>
   <div class="line">Hospital ki taraf se hastakshar</div></div>
   <p class="foot">Dhanyavaad. Aapki sehat, hamari zimmedari. — ${esc(CFG.HOSPITAL_NAME)}, ${esc(CFG.HOSPITAL_PLACE)}</p>
-  </div><script>window.onload=function(){window.print();};<\/script></body></html>`);
+  </div><script>window.onload=function(){window.print();};<\/script></body></html>`));
   w.document.close();
 }
 
@@ -685,7 +1020,7 @@ function drawBar(canvas, labels, values, color) {
     ctx.fillStyle = "#17242e";
     ctx.fillText(String(v), i * bw + bw / 2, H - 50 - h);
     ctx.fillStyle = "#5b6b78";
-    ctx.fillText(String(labels[i]).slice(0, 10), i * bw + bw / 2, H - 12);
+    ctx.fillText(translateText(String(labels[i])).slice(0, 10), i * bw + bw / 2, H - 12);
   });
 }
 function drawCharts() {
@@ -927,7 +1262,7 @@ document.addEventListener("submit", async (ev) => {
 });
 
 function exportCsv() {
-  const rows = [["Token", "Patient", "Mobile", "Department", "Tareekh", "Status"]];
+  const rows = [["Token", "Patient", "Mobile", "Department", "Tareekh", "Status"].map(translateText)];
   filteredAppts().forEach((a) => rows.push(
     [a.token_no || "", a.patient_name, a.phone, a.department, a.preferred_date, a.status]));
   const csv = rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
@@ -940,8 +1275,19 @@ function exportCsv() {
 
 /* ---------- Start ---------- */
 async function init() {
+  document.documentElement.lang = LANG;
+  document.title = translateText(document.title);
+  document.querySelectorAll("[data-lang]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.lang === LANG);
+    b.setAttribute("aria-pressed", b.dataset.lang === LANG ? "true" : "false");
+    b.addEventListener("click", () => setLanguage(b.dataset.lang));
+  });
+  applyI18n(document.body);
+  new MutationObserver(() => applyI18n(document.body))
+    .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title"] });
   if (!CONFIGURED) $("#demoBanner").classList.remove("hidden");
-  $("[name=preferred_date]", $("#apptForm")).value = todayStr();
+  const dateInput = $("[name=preferred_date]", $("#apptForm"));
+  dateInput.value = todayStr(); dateInput.min = todayStr();
   $("#apptForm").addEventListener("submit", submitAppointment);
   $("#loginForm").addEventListener("submit", submitLogin);
   $("#navLoginBtn").addEventListener("click", () => show("loginView"));

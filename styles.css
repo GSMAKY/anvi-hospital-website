@@ -183,3 +183,18 @@ h2{background:linear-gradient(90deg,var(--blue-dark),var(--teal));-webkit-backgr
 .footer{background:linear-gradient(90deg,#0d2f4a,#123f63,#3b2a6b)}
 @media(max-width:640px){.role-grid{grid-template-columns:repeat(2,1fr)}.shape-3{font-size:80px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Hindi / English language switch */
+.lang-switch{display:inline-flex;border:2px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+.lang-switch button{border:0;background:transparent;padding:7px 14px;font:inherit;font-weight:800;cursor:pointer;color:var(--muted)}
+.lang-switch button.active{background:linear-gradient(135deg,var(--blue),var(--teal));color:#fff}
+
+/* Anvi Hospital logo */
+.brand-logo{width:44px;height:44px;border-radius:12px;box-shadow:0 4px 12px #0b5fa555;animation:pulseSoft 2.6s ease-in-out infinite}
+.hero-logo{width:72px;height:72px;border-radius:18px;box-shadow:0 10px 26px #00000038;margin-bottom:12px}
+.login-logo{width:64px;height:64px;border-radius:16px;display:block;margin-bottom:10px}
+.side-brand{display:flex;align-items:center;gap:10px;padding:2px 8px 12px;color:#fff}
+.side-brand img{border-radius:10px}
+.footer-brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;color:#fff}
+.footer-brand img{border-radius:9px}
+@media print{.lang-switch{display:none!important}}
