@@ -126,8 +126,8 @@ const I18N = [
   ["koi nahi dekh sakta — Admin bhi nahi. Supabase password ko hash karke rakhta hai,", "कोई नहीं देख सकता — एडमिन भी नहीं। Supabase पासवर्ड को हैश करके रखता है,", "cannot be seen by anyone — not even the Admin. Supabase stores passwords hashed,"],
   ["isliye password dikhana mumkin nahi hai. Koi staff password bhool jaye to neeche", "इसलिए पासवर्ड दिखाना संभव नहीं है। कोई स्टाफ पासवर्ड भूल जाए तो नीचे", "so showing the password is not possible. If a staff member forgets their password, use"],
   ["\"Password Reset Link Bhejo\"", "\"पासवर्ड रीसेट लिंक भेजें\"", "\"Send Password Reset Link\""],
-  ["dabayein, uski email par naya password", "दबाएँ, उसकी ईमेल पर नया पासवर्ड", "below; a link to create a new password will be sent to their email."],
-  ["banane ka link chala jayega.", "बनाने का लिंक चला जाएगा।", ""],
+  ["dabayein, uski email par naya password", "दबाएँ, उसकी ईमेल पर नया पासवर्ड", "below and a link to create a new password"],
+  ["banane ka link chala jayega.", "बनाने का लिंक चला जाएगा।", "will be sent to their email."],
   ["Chalu Staff List", "चालू स्टाफ सूची", "Active Staff List"],
   ["Staff Edit", "स्टाफ बदलें", "Edit Staff"],
   ["Login ID (Email)", "लॉगिन ID (ईमेल)", "Login ID (Email)"],
@@ -294,6 +294,19 @@ const I18N = [
   ["Sab", "सभी", "All"],
   ["Walk-in", "वॉक-इन", "Walk-in"],
   ["Online Appointment", "ऑनलाइन अपॉइंटमेंट", "Online Appointment"],
+  ["Patient naam", "मरीज का नाम", "Patient name"],
+  ["Staff naam", "स्टाफ का नाम", "Staff name"],
+  ["Ward naam", "वार्ड का नाम", "Ward name"],
+  ["Doctor naam", "डॉक्टर का नाम", "Doctor name"],
+  ["Dawa / item naam", "दवा / आइटम का नाम", "Medicine / item name"],
+  ["Email (login ke liye)", "ईमेल (लॉगिन के लिए)", "Email (for login)"],
+  ["Abhi koi ward nahi hai.", "अभी कोई वार्ड नहीं है।", "There are no wards yet."],
+  ["Samay", "समय", "Time"],
+  ["role", "भूमिका", "Role"],
+  ["Naam", "नाम", "Name"],
+  ["sirf pending entry banti hai.", "सिर्फ़ लंबित एंट्री बनती है।", "only a pending entry is created."],
+  ["Login chalu karne ke liye Admin ko Supabase Dashboard", "लॉगिन चालू करने के लिए एडमिन को Supabase Dashboard", "To activate login, the Admin must go to Supabase Dashboard"],
+  ["me wahi email aur password banana hoga.", "में वही ईमेल और पासवर्ड बनाना होगा।", "and create the same email and password there."],
   ["Barabanki", "बाराबंकी", "Barabanki"]
 ];
 const I18N_PAIRS = I18N
@@ -353,6 +366,64 @@ const DEMO_DOCTORS = [
   { id: "demo-4", name: "DEMO Doctor — Bachche", department: "Bachche (Pediatrics)", timing: "", fees: null, is_demo: true }
 ];
 const DEMO_DEPTS = ["Surgery", "General", "Mahila (Gynecology)", "Bachche (Pediatrics)"];
+
+
+/* ---------- Professional Billing ---------- */
+const L = (hi, en) => (LANG === "hi" ? hi : en);
+const billMoney = (n) => "₹" + Number(n || 0).toLocaleString("en-IN",
+  { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
+function billItems(b) {
+  if (Array.isArray(b.items) && b.items.length)
+    return b.items.map((i) => ({ name: String(i.name || ""), qty: num(i.qty) || 1, rate: num(i.rate) }));
+  return [{ name: b.notes || L("अस्पताल सेवा", "Hospital services"), qty: 1, rate: num(b.amount) + num(b.discount) }];
+}
+function billPayments(b) {
+  if (Array.isArray(b.payments))
+    return b.payments.map((x) => ({ date: x.date || b.bill_date, amount: num(x.amount), method: x.method || "", by: x.by || "" }));
+  return num(b.paid_amount) > 0 ? [{ date: b.bill_date, amount: num(b.paid_amount), method: "", by: "" }] : [];
+}
+const billSubtotal = (b) => billItems(b).reduce((s, i) => s + i.qty * i.rate, 0);
+const billNet = (b) => Math.max(0, billSubtotal(b) - num(b.discount));
+const billPaid = (b) => billPayments(b).reduce((s, x) => s + x.amount, 0);
+const billDue = (b) => Math.max(0, billNet(b) - billPaid(b));
+const billCancelled = (b) => b.is_cancelled === true || b.status === "cancelled";
+/* Status hamesha hisaab se: galat Paid kabhi nahi dikhega */
+function billStatusKey(b) {
+  if (billCancelled(b)) return "cancelled";
+  if (billDue(b) <= 0.005) return "paid";
+  return billPaid(b) > 0 ? "partial" : "pending";
+}
+function billStatusLabel(b) {
+  return { paid: L("भुगतान हो गया", "Paid"),
+    partial: L("आंशिक भुगतान", "Partially Paid"),
+    pending: L("भुगतान बाकी", "Unpaid"),
+    cancelled: L("रद्द", "Cancelled") }[billStatusKey(b)];
+}
+/* Bill number format: YYYYMMDD + A + us din ka kram, jaise 20261222A01.
+   Asal number database trigger deta hai; SQL na chala ho to yahan
+   usi din ke bills gin kar waisa hi number dikhta hai. */
+const billNoLabel = (b) => {
+  if (b.bill_no) return String(b.bill_no);
+  const day = String(b.bill_date || todayStr()).replace(/-/g, "");
+  const sameDay = dashData.bills
+    .filter((x) => x.bill_date === b.bill_date)
+    .sort((x, y) => String(x.created_at || "").localeCompare(String(y.created_at || "")));
+  const idx = Math.max(0, sameDay.findIndex((x) => x.id === b.id));
+  return day + "A" + String(idx + 1).padStart(2, "0");
+};
+function billDateTime(b) {
+  const d = b.created_at ? new Date(b.created_at) : new Date((b.bill_date || todayStr()) + "T00:00:00");
+  if (isNaN(d)) return esc(b.bill_date || "");
+  return d.toLocaleString(LANG === "hi" ? "hi-IN" : "en-IN",
+    { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+}
+const PAY_METHODS = ["Cash", "UPI", "Card", "Bank Transfer"];
+const payMethodLabel = (m) => ({ Cash: L("नकद", "Cash"), UPI: "UPI",
+  Card: L("कार्ड", "Card"), "Bank Transfer": L("बैंक ट्रांसफर", "Bank Transfer") }[m] || m || "—");
+const genderLabel = (g) => ({ Male: L("पुरुष", "Male"), Female: L("महिला", "Female"),
+  Other: L("अन्य", "Other") }[g] || g || "");
+let billReportDate = todayStr();
 
 let doctors = DEMO_DOCTORS.slice();
 let departments = DEMO_DEPTS.slice();
@@ -587,6 +658,7 @@ function renderSection() {
     billing: viewBilling, staff: viewStaff, admin: viewAdmin
   }[activeSection] || viewDashboard;
   el.innerHTML = fn();
+  el.querySelectorAll(".bill-form").forEach(refreshBillForm);
   if (activeSection === "dashboard") drawCharts();
 }
 
@@ -596,8 +668,9 @@ function kpis() {
   const todayAppts = dashData.appointments.filter((a) => a.preferred_date === t);
   const bedsTotal = dashData.wards.reduce((s, w) => s + (w.total_beds || 0), 0);
   const bedsFree = dashData.wards.reduce((s, w) => s + Math.max(0, (w.total_beds || 0) - (w.occupied_beds || 0)), 0);
-  const revenue = dashData.bills.filter((b) => b.bill_date === t)
-    .reduce((s, b) => s + Number(b.paid_amount || 0), 0);
+  const revenue = dashData.bills.filter((b) => !billCancelled(b))
+    .reduce((s, b) => s + billPayments(b)
+      .filter((x) => x.date === t).reduce((a, x) => a + x.amount, 0), 0);
   const pending = dashData.appointments.filter((a) => a.status === "pending").length;
   return { todayAppts: todayAppts.length, bedsFree, bedsTotal, revenue, pending };
 }
@@ -778,47 +851,97 @@ function logoSvg(size) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" role="img" aria-label="Anvi Hospital logo"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#084a82"/><stop offset=".55" stop-color="#0b5fa5"/><stop offset="1" stop-color="#0e9594"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="15" fill="url(#lg)"/><path d="M17 50 L32 13 L47 50" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="40" r="9" fill="#ffffff"/><path d="M29.5 34.5 h5 v3 h3 v5 h-3 v3 h-5 v-3 h-3 v-5 h3 z" fill="#d92d20"/></svg>`;
 }
 
-function printBill(b) {
-  const due = Math.max(0, Number(b.amount || 0) - Number(b.paid_amount || 0));
-  const billNo = "ANVI-" + String(b.id || "").slice(0, 8).toUpperCase();
+function printBill(b, mode, duplicate) {
+  const items = billItems(b), payments = billPayments(b);
+  const sub = billSubtotal(b), disc = num(b.discount), net = billNet(b);
+  const paid = billPaid(b), due = billDue(b), status = billStatusLabel(b);
+  const no = billNoLabel(b);
   const w = window.open("", "_blank");
-  if (!w) { alert("Print window khul nahi paya — browser me popup allow karo."); return; }
-  w.document.write(translateText(`<!DOCTYPE html><html lang="${LANG}"><head><meta charset="utf-8">
-  <title>Bill ${billNo} — ${esc(CFG.HOSPITAL_NAME)}</title><style>
-  @page{size:A4;margin:14mm} *{box-sizing:border-box}
-  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#17242e;margin:0}
-  .bill{max-width:760px;margin:0 auto;border:2px solid #0b5fa5;border-radius:12px;padding:26px}
-  .head{text-align:center;border-bottom:3px double #0b5fa5;padding-bottom:14px}
-  .head h1{margin:0;color:#084a82;font-size:28px}.head p{margin:3px 0;color:#43586a}
-  .title{text-align:center;font-weight:800;letter-spacing:2px;margin:14px 0;color:#0b5fa5}
-  .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-  table{width:100%;border-collapse:collapse;margin:10px 0}
-  th,td{border:1px solid #b9cfdf;padding:10px;text-align:left}
-  th{background:#eef4fa}.right{text-align:right}
-  .total td{font-weight:800;background:#eef4fa}
-  .sign{display:flex;justify-content:space-between;margin-top:56px}
-  .sign div{text-align:center}.line{border-top:1px solid #17242e;padding-top:6px;min-width:190px}
-  .foot{text-align:center;color:#5b6b78;margin-top:22px;font-size:13px}
-  @media print{body{margin:0}.bill{border-width:1.5px}}
-  </style></head><body><div class="bill">
-  <div class="head"><div>${logoSvg(72)}</div><h1>${esc(CFG.HOSPITAL_NAME)}</h1>
-  <p>${esc(CFG.HOSPITAL_PLACE)} · ${esc(CFG.DOCTOR_NAME)} (${esc(CFG.DOCTOR_DEPT)})</p>
-  <p>Sampark: ${esc(CFG.PHONE_1)} / ${esc(CFG.PHONE_2)} · Instagram: @${esc(CFG.INSTAGRAM)}</p></div>
-  <div class="title">HOSPITAL BILL / RASID</div>
-  <div class="meta"><span><strong>Bill No:</strong> ${billNo}</span>
-  <span><strong>Tareekh:</strong> ${esc(b.bill_date)}</span>
-  <span><strong>Status:</strong> ${esc(b.status)}</span></div>
-  <p><strong>Patient ka naam:</strong> ${esc(b.patient_name)}</p>
-  <table><tr><th>Vivaran</th><th class="right">Rakam</th></tr>
-  <tr><td>Hospital bill${b.notes ? " — " + esc(b.notes) : ""}</td><td class="right">${money(b.amount)}</td></tr>
-  <tr><td>Mila hua (paid)</td><td class="right">${money(b.paid_amount)}</td></tr>
-  <tr class="total"><td>Baaki rakam (due)</td><td class="right">${money(due)}</td></tr></table>
-  <div class="sign"><div class="line">Patient / Parivar ke hastakshar</div>
-  <div class="line">Hospital ki taraf se hastakshar</div></div>
-  <p class="foot">Dhanyavaad. Aapki sehat, hamari zimmedari. — ${esc(CFG.HOSPITAL_NAME)}, ${esc(CFG.HOSPITAL_PLACE)}</p>
-  </div><script>window.onload=function(){window.print();};<\/script></body></html>`));
+  if (!w) { alert(L("प्रिंट विंडो खुल नहीं पाई — ब्राउज़र में पॉपअप अनुमति दें।",
+    "The print window could not open — allow popups in the browser.")); return; }
+  const patientRows = [
+    [L("मरीज का नाम", "Patient Name"), b.patient_name],
+    [L("उम्र / लिंग", "Age / Gender"),
+      [b.patient_age != null ? b.patient_age : "", genderLabel(b.patient_gender)].filter(Boolean).join(" / ")],
+    [L("मोबाइल नंबर", "Mobile Number"), b.patient_phone],
+    [L("डॉक्टर का नाम", "Doctor Name"), b.doctor_name],
+    ["OPD/IPD " + L("नंबर", "Number"), b.opd_ipd_no]
+  ].filter((r) => r[1]);
+  const cancelInfo = billCancelled(b)
+    ? `<p class="cancel">${L("यह बिल रद्द है", "This bill is cancelled")}` +
+      (b.cancel_reason ? " — " + esc(b.cancel_reason) : "") +
+      (num(b.refund_amount) > 0 ? `<br>${L("वापस किया गया", "Refunded")}: ${billMoney(b.refund_amount)}` : "") + "</p>"
+    : "";
+  const payRows = payments.length ? payments.map((x) =>
+    `<tr><td>${esc(x.date)}</td><td>${esc(payMethodLabel(x.method))}</td><td class="right">${billMoney(x.amount)}</td></tr>`).join("")
+    : `<tr><td colspan="3">${L("अभी कोई भुगतान नहीं मिला", "No payment received yet")}</td></tr>`;
+  const head = `<div class="head"><div>${logoSvg(mode === "thermal" ? 46 : 72)}</div>
+    <h1>${esc(CFG.HOSPITAL_NAME)}</h1>
+    <p>${esc(CFG.HOSPITAL_PLACE)} · ${esc(CFG.DOCTOR_NAME)} (${esc(CFG.DOCTOR_DEPT)})</p>
+    <p>${L("संपर्क", "Contact")}: ${esc(CFG.PHONE_1)} / ${esc(CFG.PHONE_2)} · Instagram: @${esc(CFG.INSTAGRAM)}</p>
+    <p>${L("रास्ता", "Directions")}: maps.app.goo.gl/B5iQbSGBEXLqSHxD7</p></div>
+    <div class="title">${L("अस्पताल बिल / रसीद", "HOSPITAL BILL / RECEIPT")}${duplicate ? " — " + L("दूसरी प्रति", "DUPLICATE COPY") : ""}</div>
+    <div class="meta"><span><strong>${L("बिल नंबर", "Bill No")}:</strong> ${esc(no)}</span>
+    <span><strong>${L("तारीख़ और समय", "Date & Time")}:</strong> ${billDateTime(b)}</span>
+    <span class="badge">${esc(status)}</span></div>
+    <table class="patient">${patientRows.map((r) =>
+      `<tr><td class="lbl">${esc(r[0])}</td><td><strong>${esc(r[1])}</strong></td></tr>`).join("")}</table>
+    ${cancelInfo}`;
+  const itemsTable = `<table><tr><th>${L("सेवा / विवरण", "Service / Description")}</th>
+    <th class="right">${L("मात्रा", "Qty")}</th><th class="right">${L("दर", "Rate")}</th>
+    <th class="right">${L("रकम", "Amount")}</th></tr>
+    ${items.map((i) => `<tr><td>${esc(i.name)}</td><td class="right">${i.qty}</td>
+      <td class="right">${billMoney(i.rate)}</td><td class="right">${billMoney(i.qty * i.rate)}</td></tr>`).join("")}
+    <tr><td colspan="3" class="right">${L("कुल", "Subtotal")}</td><td class="right">${billMoney(sub)}</td></tr>
+    ${disc > 0 ? `<tr><td colspan="3" class="right">${L("छूट", "Discount")}</td><td class="right">− ${billMoney(disc)}</td></tr>` : ""}
+    <tr class="total"><td colspan="3" class="right">${L("देय कुल रकम", "Net Payable")}</td><td class="right">${billMoney(net)}</td></tr>
+    <tr><td colspan="3" class="right">${L("प्राप्त भुगतान", "Received")}</td><td class="right">${billMoney(paid)}</td></tr>
+    <tr class="total due"><td colspan="3" class="right">${L("शेष बकाया", "Balance Due")}</td><td class="right">${billMoney(due)}</td></tr></table>
+    <h3>${L("भुगतान का विवरण", "Payment History")}</h3>
+    <table><tr><th>${L("तारीख़", "Date")}</th><th>${L("माध्यम", "Method")}</th>
+    <th class="right">${L("रकम", "Amount")}</th></tr>${payRows}</table>
+    ${b.notes ? `<p><strong>${L("नोट", "Notes")}:</strong> ${esc(b.notes)}</p>` : ""}`;
+  const foot = `<div class="sign"><div class="line">${L("मरीज / परिजन के हस्ताक्षर", "Patient / Family Signature")}</div>
+    <div class="line">${L("अधिकृत कर्मचारी के हस्ताक्षर", "Authorised Staff Signature")}</div></div>
+    <p class="foot">${L("धन्यवाद। आपकी सेहत, हमारी ज़िम्मेदारी।", "Thank you. Your health, our responsibility.")}
+    — ${esc(CFG.HOSPITAL_NAME)}, ${esc(CFG.HOSPITAL_PLACE)}</p>`;
+  const css = mode === "thermal"
+    ? `@page{size:80mm auto;margin:4mm}*{box-sizing:border-box}
+       body{font-family:system-ui,sans-serif;color:#000;margin:0;font-size:12px;width:72mm}
+       .head{text-align:center;border-bottom:1px dashed #000;padding-bottom:6px}
+       .head h1{font-size:16px;margin:2px 0}.head p{margin:1px 0;font-size:11px}
+       .title{text-align:center;font-weight:800;margin:8px 0}
+       .meta{display:grid;gap:2px;margin-bottom:8px}.badge{font-weight:800}
+       table{width:100%;border-collapse:collapse;margin:6px 0}
+       th,td{border-bottom:1px dashed #999;padding:4px 2px;text-align:left;vertical-align:top}
+       .right{text-align:right}.total td{font-weight:800}.lbl{width:38%;color:#333}
+       .cancel{border:1px solid #000;padding:6px;font-weight:700}
+       .sign{display:grid;gap:26px;margin-top:34px}.line{border-top:1px solid #000;padding-top:4px}
+       .foot{text-align:center;margin-top:14px;font-size:11px}h3{margin:10px 0 2px;font-size:12px}`
+    : `@page{size:A4;margin:14mm}*{box-sizing:border-box}
+       body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#17242e;margin:0}
+       .bill{max-width:760px;margin:0 auto;border:2px solid #0b5fa5;border-radius:12px;padding:26px}
+       .head{text-align:center;border-bottom:3px double #0b5fa5;padding-bottom:14px}
+       .head h1{margin:0;color:#084a82;font-size:28px}.head p{margin:3px 0;color:#43586a}
+       .title{text-align:center;font-weight:800;letter-spacing:2px;margin:14px 0;color:#0b5fa5}
+       .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+       .badge{font-weight:800;border:2px solid #0b5fa5;border-radius:999px;padding:2px 12px;color:#084a82}
+       table{width:100%;border-collapse:collapse;margin:10px 0}
+       th,td{border:1px solid #b9cfdf;padding:9px;text-align:left}
+       th{background:#eef4fa}.right{text-align:right}.lbl{width:30%;background:#eef4fa;font-weight:700}
+       .total td{font-weight:800;background:#eef4fa}.due td{color:#b42318}
+       .cancel{background:#fdecea;border:1px solid #f5c6c0;color:#7a1a12;border-radius:8px;padding:10px;font-weight:700}
+       .sign{display:flex;justify-content:space-between;gap:30px;margin-top:56px}
+       .line{border-top:1px solid #17242e;padding-top:6px;min-width:200px;text-align:center}
+       .foot{text-align:center;color:#5b6b78;margin-top:22px;font-size:13px}
+       @media print{body{margin:0}.bill{border-width:1.5px}}`;
+  w.document.write(`<!DOCTYPE html><html lang="${LANG}"><head><meta charset="utf-8">
+    <title>${L("बिल", "Bill")} ${esc(no)} — ${esc(CFG.HOSPITAL_NAME)}</title><style>${css}</style></head>
+    <body><div class="bill">${head}${itemsTable}${foot}</div>
+    <script>window.onload=function(){window.print();};<\/script></body></html>`);
   w.document.close();
 }
+
 
 function doctorEditForm() {
   const d = doctors.find((x) => x.id === editing.doctor);
@@ -939,45 +1062,197 @@ function viewPharmacy() {
     </table></div>`;
 }
 
+function itemRow(i) {
+  i = i || { name: "", qty: 1, rate: "" };
+  return `<div class="item-row">
+    <input name="item_name" required placeholder="${L("सेवा का नाम, जैसे डॉक्टर फ़ीस / दवा / जाँच / बेड चार्ज", "Service name, e.g. Doctor fee / Medicine / Test / Bed charge")}" value="${esc(i.name)}">
+    <input name="item_qty" type="number" min="1" step="1" required value="${esc(i.qty)}" title="${L("मात्रा", "Qty")}">
+    <input name="item_rate" type="number" min="0" step="0.01" required placeholder="${L("दर ₹", "Rate ₹")}" value="${i.rate === "" ? "" : esc(i.rate)}">
+    <span class="item-amt">${billMoney(num(i.qty) * num(i.rate))}</span>
+    <button class="btn btn-danger btn-small" data-item-remove type="button" title="${L("हटाएँ", "Remove")}">×</button>
+  </div>`;
+}
+function billFormFields(b, isNew) {
+  const items = b ? billItems(b) : [{ name: "", qty: 1, rate: "" }];
+  const doctorOpts = doctors.map((d) => d.name);
+  if (b && b.doctor_name && !doctorOpts.includes(b.doctor_name)) doctorOpts.push(b.doctor_name);
+  return `
+  <div class="bill-grid">
+    <label>${L("मरीज का पूरा नाम", "Patient Full Name")} *<input name="patient_name" required value="${esc(b ? b.patient_name : "")}"></label>
+    <label>${L("उम्र", "Age")}<input name="patient_age" type="number" min="0" max="120" value="${b && b.patient_age != null ? esc(b.patient_age) : ""}"></label>
+    <label>${L("लिंग", "Gender")}<select name="patient_gender">
+      <option value="">—</option>
+      ${["Male", "Female", "Other"].map((g) =>
+        `<option value="${g}" ${b && b.patient_gender === g ? "selected" : ""}>${genderLabel(g)}</option>`).join("")}
+    </select></label>
+    <label>${L("मोबाइल नंबर", "Mobile Number")}<input name="patient_phone" inputmode="tel" value="${esc(b ? b.patient_phone || "" : "")}"></label>
+    <label>${L("डॉक्टर का नाम", "Doctor Name")}<select name="doctor_name">
+      <option value="">—</option>
+      ${doctorOpts.map((n) => `<option ${b && b.doctor_name === n ? "selected" : ""}>${esc(n)}</option>`).join("")}
+    </select></label>
+    <label>OPD/IPD ${L("नंबर", "Number")}<input name="opd_ipd_no" value="${esc(b ? b.opd_ipd_no || "" : "")}" placeholder="OPD-101"></label>
+    <label>${L("बिल तारीख़", "Bill Date")}<input name="bill_date" type="date" required value="${esc(b ? b.bill_date : todayStr())}"></label>
+    <label>${L("छूट ₹", "Discount ₹")}<input name="discount" type="number" min="0" step="0.01" value="${b ? esc(num(b.discount)) : 0}"></label>
+  </div>
+  <h4>${L("सेवाएँ (एक-एक करके जोड़ें)", "Services (add one by one)")}</h4>
+  <div class="item-head"><span>${L("सेवा", "Service")}</span><span>${L("मात्रा", "Qty")}</span><span>${L("दर", "Rate")}</span><span>${L("रकम", "Amount")}</span><span></span></div>
+  <div class="item-rows">${items.map(itemRow).join("")}</div>
+  <button class="btn btn-small" data-item-add type="button">+ ${L("सेवा जोड़ें", "Add Service")}</button>
+  <div class="bill-totals"></div>
+  ${isNew ? `<div class="bill-grid">
+    <label>${L("अभी मिला भुगतान ₹", "Payment Received Now ₹")}<input name="pay_amount" type="number" min="0" step="0.01" value="0"></label>
+    <label>${L("भुगतान का माध्यम", "Payment Method")}<select name="pay_method">
+      ${PAY_METHODS.map((m) => `<option value="${m}">${payMethodLabel(m)}</option>`).join("")}
+    </select></label>
+  </div>` : ""}
+  <label>${L("नोट", "Notes")}<input name="notes" value="${esc(b ? b.notes || "" : "")}" placeholder="${L("जैसे OPD / दवा", "e.g. OPD / Medicine")}"></label>`;
+}
+function billTotalsHtml(form) {
+  const names = [...form.querySelectorAll("[name=item_name]")];
+  const sub = names.reduce((s, _n, i) => s +
+    num(form.querySelectorAll("[name=item_qty]")[i].value) *
+    num(form.querySelectorAll("[name=item_rate]")[i].value), 0);
+  const disc = num(form.querySelector("[name=discount]").value);
+  const net = Math.max(0, sub - disc);
+  return `<span>${L("कुल", "Subtotal")}: <strong>${billMoney(sub)}</strong></span>
+    <span>${L("छूट", "Discount")}: <strong>${billMoney(disc)}</strong></span>
+    <span>${L("देय कुल", "Net Payable")}: <strong>${billMoney(net)}</strong></span>`;
+}
+function refreshBillForm(form) {
+  form.querySelectorAll(".item-row").forEach((row) => {
+    row.querySelector(".item-amt").textContent =
+      billMoney(num(row.querySelector("[name=item_qty]").value) *
+                num(row.querySelector("[name=item_rate]").value));
+  });
+  const t = form.querySelector(".bill-totals");
+  if (t) t.innerHTML = billTotalsHtml(form);
+}
+function collectBill(form, existing) {
+  const names = [...form.querySelectorAll("[name=item_name]")];
+  const items = names.map((_n, i) => ({
+    name: names[i].value.trim(),
+    qty: Math.max(1, num(form.querySelectorAll("[name=item_qty]")[i].value) || 1),
+    rate: num(form.querySelectorAll("[name=item_rate]")[i].value)
+  })).filter((i) => i.name);
+  const f = new FormData(form);
+  const discount = num(f.get("discount"));
+  const subtotal = items.reduce((s, i) => s + i.qty * i.rate, 0);
+  const amount = Math.max(0, subtotal - discount);
+  let payments = existing ? billPayments(existing) : [];
+  if (!existing && num(f.get("pay_amount")) > 0)
+    payments = [{ date: String(f.get("bill_date") || todayStr()),
+      amount: num(f.get("pay_amount")), method: String(f.get("pay_method") || "Cash"),
+      by: profile ? profile.full_name : "" }];
+  const paid = payments.reduce((s, x) => s + x.amount, 0);
+  const payload = {
+    patient_name: String(f.get("patient_name") || "").trim(),
+    patient_age: f.get("patient_age") ? Number(f.get("patient_age")) : null,
+    patient_gender: String(f.get("patient_gender") || ""),
+    patient_phone: String(f.get("patient_phone") || "").trim(),
+    doctor_name: String(f.get("doctor_name") || ""),
+    opd_ipd_no: String(f.get("opd_ipd_no") || "").trim(),
+    bill_date: String(f.get("bill_date") || todayStr()),
+    items, discount, amount, payments, paid_amount: paid,
+    notes: String(f.get("notes") || "").trim(),
+    status: existing && billCancelled(existing) ? "cancelled"
+      : amount - paid <= 0.005 ? "paid" : paid > 0 ? "partial" : "pending"
+  };
+  return { payload, items, discount, subtotal, amount, paid };
+}
+async function saveBill(payload, id) {
+  let res = id
+    ? await sb.from("bills").update(payload).eq("id", id)
+    : await sb.from("bills").insert({ ...payload, created_by: session.user.id });
+  if (res.error && /column|schema cache/i.test(res.error.message || "")) {
+    const legacy = { patient_name: payload.patient_name, amount: payload.amount,
+      paid_amount: payload.paid_amount, status: payload.status === "cancelled" ? "pending" : payload.status,
+      bill_date: payload.bill_date, notes: payload.notes };
+    res = id ? await sb.from("bills").update(legacy).eq("id", id)
+             : await sb.from("bills").insert({ ...legacy, created_by: session.user.id });
+    if (!res.error) alert(L(
+      "बिल सेव हो गया, लेकिन नए कॉलम अभी डेटाबेस में नहीं हैं। Supabase SQL Editor में अपडेट वाला SQL चलाएँ, तभी आइटम/भुगतान इतिहास सेव होगा।",
+      "The bill was saved, but the new columns are not in the database yet. Run the update SQL in the Supabase SQL Editor so items/payment history are saved."));
+  }
+  return res;
+}
+function dailyReport() {
+  const d = billReportDate;
+  const dayBills = dashData.bills.filter((b) => b.bill_date === d && !billCancelled(b));
+  const billing = dayBills.reduce((s, b) => s + billNet(b), 0);
+  const collection = dashData.bills.filter((b) => !billCancelled(b))
+    .reduce((s, b) => s + billPayments(b).filter((x) => x.date === d)
+      .reduce((a, x) => a + x.amount, 0), 0);
+  const outstanding = dashData.bills.filter((b) => !billCancelled(b))
+    .reduce((s, b) => s + billDue(b), 0);
+  const cancelled = dashData.bills.filter((b) => b.bill_date === d && billCancelled(b)).length;
+  return `<div class="toolbar"><strong>${L("रोज़ का हिसाब", "Daily Collection Report")}</strong>
+    <input type="date" id="billReportDate" value="${esc(d)}"></div>
+    <div class="kpis">
+      <div class="kpi"><div class="num">${billMoney(billing)}</div><div class="lbl">${L("उस दिन की बिलिंग", "Billing That Day")} (${dayBills.length} ${L("बिल", "bills")})</div></div>
+      <div class="kpi"><div class="num">${billMoney(collection)}</div><div class="lbl">${L("उस दिन की वसूली", "Collection That Day")}</div></div>
+      <div class="kpi"><div class="num">${billMoney(outstanding)}</div><div class="lbl">${L("कुल बकाया", "Total Outstanding")}</div></div>
+      <div class="kpi"><div class="num">${cancelled}</div><div class="lbl">${L("रद्द बिल", "Cancelled Bills")}</div></div>
+    </div>`;
+}
 function viewBilling() {
   const canEdit = ["admin", "billing"].includes(profile.role);
   const edit = dashData.bills.find((b) => b.id === editing.bill);
-  const statusOpts = (cur) => ["pending", "partial", "paid"].map((x) =>
-    `<option ${x === cur ? "selected" : ""}>${x}</option>`).join("");
-  return `<h2>Billing</h2>
-    ${canEdit ? `<h3>Naya Bill Banao</h3>
-    <form id="billForm" class="inline-form">
-      <input name="patient_name" required placeholder="Patient naam">
-      <input name="amount" type="number" min="0" required placeholder="Bill rakam">
-      <input name="paid_amount" type="number" min="0" value="0" placeholder="Mila hua">
-      <input name="bill_date" type="date" value="${todayStr()}">
-      <select name="status"><option value="">Status apne aap</option>${statusOpts("")}</select>
-      <input name="notes" placeholder="Notes, jaise OPD / dawa">
-      <button class="btn btn-primary btn-small" type="submit">Bill Banao</button>
+  const payBill = dashData.bills.find((b) => b.id === editing.payment);
+  return `<div data-no-i18n><h2>${L("बिलिंग", "Billing")}</h2>
+    ${dailyReport()}
+    ${canEdit ? `<h3>${L("नया बिल बनाएँ", "Create New Bill")}</h3>
+    <form id="billForm" class="edit-form bill-form">${billFormFields(null, true)}
+      <div class="row-btns"><button class="btn btn-primary" type="submit">${L("बिल बनाएँ", "Create Bill")}</button></div>
     </form>` : ""}
-    ${edit && canEdit ? `<form id="billEditForm" class="edit-form"><h3>Bill Edit — ${esc(edit.patient_name)}</h3>
+    ${edit && canEdit ? `<form id="billEditForm" class="edit-form bill-form">
+      <h3>${L("बिल बदलें", "Edit Bill")} — ${esc(billNoLabel(edit))}</h3>
       <input type="hidden" name="id" value="${esc(edit.id)}">
-      <label>Patient naam<input name="patient_name" required value="${esc(edit.patient_name)}"></label>
-      <label>Bill rakam<input name="amount" type="number" min="0" required value="${esc(edit.amount)}"></label>
-      <label>Mila hua paisa<input name="paid_amount" type="number" min="0" required value="${esc(edit.paid_amount)}"></label>
-      <label>Status<select name="status">${statusOpts(edit.status)}</select></label>
-      <label>Tareekh<input name="bill_date" type="date" required value="${esc(edit.bill_date)}"></label>
-      <label>Notes<input name="notes" value="${esc(edit.notes || "")}"></label>
-      <div class="row-btns"><button class="btn btn-primary btn-small" type="submit">Save Karo</button>
-      <button class="btn btn-small" data-edit-cancel type="button">Cancel</button></div></form>` : ""}
+      ${billFormFields(edit, false)}
+      <div class="row-btns"><button class="btn btn-primary btn-small" type="submit">${L("सेव करें", "Save")}</button>
+      <button class="btn btn-small" data-edit-cancel type="button">${L("रद्द करें", "Cancel")}</button></div></form>` : ""}
+    ${payBill && canEdit ? `<form id="paymentForm" class="edit-form">
+      <h3>${L("भुगतान जोड़ें", "Add Payment")} — ${esc(billNoLabel(payBill))} · ${esc(payBill.patient_name)}</h3>
+      <input type="hidden" name="id" value="${esc(payBill.id)}">
+      <p class="muted">${L("शेष बकाया", "Balance Due")}: <strong>${billMoney(billDue(payBill))}</strong></p>
+      <div class="bill-grid">
+        <label>${L("रकम ₹", "Amount ₹")}<input name="pay_amount" type="number" min="0.01" step="0.01" required value="${esc(billDue(payBill))}"></label>
+        <label>${L("तारीख़", "Date")}<input name="pay_date" type="date" required value="${todayStr()}"></label>
+        <label>${L("माध्यम", "Method")}<select name="pay_method">
+          ${PAY_METHODS.map((m) => `<option value="${m}">${payMethodLabel(m)}</option>`).join("")}
+        </select></label>
+      </div>
+      ${billPayments(payBill).length ? `<table><tr><th>${L("तारीख़", "Date")}</th><th>${L("माध्यम", "Method")}</th><th>${L("रकम", "Amount")}</th></tr>
+        ${billPayments(payBill).map((x) => `<tr><td>${esc(x.date)}</td><td>${esc(payMethodLabel(x.method))}</td><td>${billMoney(x.amount)}</td></tr>`).join("")}</table>` : ""}
+      <div class="row-btns"><button class="btn btn-primary btn-small" type="submit">${L("भुगतान सेव करें", "Save Payment")}</button>
+      <button class="btn btn-small" data-edit-cancel type="button">${L("रद्द करें", "Cancel")}</button></div></form>` : ""}
     <div class="table-wrap"><table>
-    <tr><th>Tareekh</th><th>Patient</th><th>Bill</th><th>Mila</th><th>Baaki</th><th>Status</th><th>Action</th></tr>
-    ${dashData.bills.length ? dashData.bills.map((b) => `<tr>
-      <td>${esc(b.bill_date)}</td><td>${esc(b.patient_name)}${b.notes ? `<br><span class="muted">${esc(b.notes)}</span>` : ""}</td>
-      <td>${money(b.amount)}</td><td>${money(b.paid_amount)}</td>
-      <td>${money(Math.max(0, Number(b.amount) - Number(b.paid_amount)))}</td>
-      <td class="status ${esc(b.status)}">${esc(b.status)}</td>
-      <td><button class="btn btn-primary btn-small" data-bill-print="${esc(b.id)}" type="button">Print Bill</button>
-      ${canEdit ? `<button class="btn btn-small" data-edit="bill:${esc(b.id)}" type="button">Edit</button>
-      <button class="btn btn-danger btn-small" data-bill-del="${esc(b.id)}" type="button">Delete</button>` : ""}</td></tr>`).join("")
-      : '<tr><td colspan="7" class="muted">Abhi koi bill nahi hai.</td></tr>'}
-    </table></div>`;
+    <tr><th>${L("बिल नंबर", "Bill No")}</th><th>${L("तारीख़ और समय", "Date & Time")}</th>
+    <th>${L("मरीज", "Patient")}</th><th>${L("कुल बिल", "Bill Total")}</th>
+    <th>${L("मिला", "Received")}</th><th>${L("बाकी", "Balance")}</th>
+    <th>${L("स्थिति", "Status")}</th><th>${L("कार्रवाई", "Action")}</th></tr>
+    ${dashData.bills.length ? dashData.bills.map((b) => `<tr class="${billCancelled(b) ? "bill-cancelled" : ""}">
+      <td><strong>${esc(billNoLabel(b))}</strong></td>
+      <td>${billDateTime(b)}</td>
+      <td>${esc(b.patient_name)}${b.patient_phone ? `<br><span class="muted">${esc(b.patient_phone)}</span>` : ""}
+        ${b.doctor_name ? `<br><span class="muted">${esc(b.doctor_name)}</span>` : ""}
+        ${billCancelled(b) && b.cancel_reason ? `<br><span class="muted">${L("रद्द का कारण", "Cancel reason")}: ${esc(b.cancel_reason)}</span>` : ""}</td>
+      <td>${billMoney(billNet(b))}</td><td>${billMoney(billPaid(b))}</td>
+      <td>${billMoney(billDue(b))}</td>
+      <td class="status ${billStatusKey(b)}">${esc(billStatusLabel(b))}</td>
+      <td>
+      <button class="btn btn-primary btn-small" data-bill-print="${esc(b.id)}" type="button">A4 ${L("प्रिंट", "Print")}</button>
+      <button class="btn btn-small" data-bill-thermal="${esc(b.id)}" type="button">80mm</button>
+      <button class="btn btn-small" data-bill-dup="${esc(b.id)}" type="button">${L("दूसरी प्रति", "Duplicate")}</button>
+      ${canEdit && !billCancelled(b) ? `<button class="btn btn-small" data-bill-pay="${esc(b.id)}" type="button">${L("भुगतान जोड़ें", "Add Payment")}</button>
+      <button class="btn btn-small" data-edit="bill:${esc(b.id)}" type="button">${L("बदलें", "Edit")}</button>
+      <button class="btn btn-danger btn-small" data-bill-cancel="${esc(b.id)}" type="button">${L("बिल रद्द करें", "Cancel Bill")}</button>` : ""}
+      ${canEdit && billCancelled(b) ? `<button class="btn btn-small" data-bill-restore="${esc(b.id)}" type="button">${L("वापस चालू करें", "Restore")}</button>` : ""}
+      ${canEdit ? `<button class="btn btn-danger btn-small" data-bill-del="${esc(b.id)}" type="button">${L("हटाएँ", "Delete")}</button>` : ""}
+      </td></tr>`).join("")
+      : `<tr><td colspan="8" class="muted">${L("अभी कोई बिल नहीं है।", "There are no bills yet.")}</td></tr>`}
+    </table></div></div>`;
 }
+
 
 function viewAdmin() {
   return `<h2>Admin — Sab Kuch Badlo</h2>
@@ -1053,10 +1328,16 @@ async function logActivity(action, detail) {
 }
 async function reloadDash() { await loadPublic(); await loadDashData(); renderSection(); }
 
+document.addEventListener("input", (ev) => {
+  const form = ev.target.closest && ev.target.closest(".bill-form");
+  if (form) refreshBillForm(form);
+});
+
 document.addEventListener("change", async (ev) => {
   const t = ev.target;
   if (t.id === "rangeSel") { apptFilter.range = t.value; renderSection(); }
   if (t.id === "deptSel") { apptFilter.dept = t.value; renderSection(); }
+  if (t.id === "billReportDate") { billReportDate = t.value || todayStr(); renderSection(); }
   if (t.dataset.apptStatus && sb) {
     await sb.from("appointments").update({ status: t.value }).eq("id", t.dataset.apptStatus);
     await logActivity("appointment_status", t.value);
@@ -1092,11 +1373,63 @@ document.addEventListener("click", async (ev) => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   if (t.hasAttribute("data-edit-cancel")) { editing = {}; renderSection(); }
-  if (t.dataset.billPrint) {
-    const b = dashData.bills.find((x) => x.id === t.dataset.billPrint);
-    if (b) printBill(b);
+  if (t.hasAttribute("data-item-add")) {
+    const rows = t.closest("form").querySelector(".item-rows");
+    rows.insertAdjacentHTML("beforeend", itemRow());
+    refreshBillForm(t.closest("form"));
   }
-  if (t.dataset.billDel && sb && confirm("Ye bill delete kar dein?")) {
+  if (t.hasAttribute("data-item-remove")) {
+    const form = t.closest("form"), rows = form.querySelectorAll(".item-row");
+    if (rows.length > 1) t.closest(".item-row").remove();
+    refreshBillForm(form);
+  }
+  if (t.dataset.billPrint || t.dataset.billThermal || t.dataset.billDup) {
+    const id = t.dataset.billPrint || t.dataset.billThermal || t.dataset.billDup;
+    const b = dashData.bills.find((x) => x.id === id);
+    if (b) printBill(b, t.dataset.billThermal ? "thermal" : "a4", !!t.dataset.billDup);
+  }
+  if (t.dataset.billPay) {
+    editing = { payment: t.dataset.billPay }; renderSection();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  if (t.dataset.billCancel && sb) {
+    const b = dashData.bills.find((x) => x.id === t.dataset.billCancel);
+    const reason = prompt(L("बिल रद्द करने का कारण लिखें:", "Enter the reason for cancelling this bill:"));
+    if (b && reason !== null) {
+      const refund = num(prompt(
+        L("मरीज को कितना पैसा वापस किया? (₹)", "How much was refunded to the patient? (₹)"),
+        String(billPaid(b))));
+      let res = await sb.from("bills").update({
+        is_cancelled: true, status: "cancelled", cancel_reason: reason.trim(),
+        refund_amount: refund, cancelled_at: new Date().toISOString()
+      }).eq("id", b.id);
+      if (res.error && /column|schema cache/i.test(res.error.message || ""))
+        res = await sb.from("bills").update({
+          status: "cancelled",
+          notes: ((b.notes || "") + " | Cancelled: " + reason.trim() +
+            (refund ? " | Refund: " + refund : "")).trim()
+        }).eq("id", b.id);
+      if (res.error) { alert(L("सेव नहीं हुआ: ", "Could not save: ") + res.error.message); return; }
+      await logActivity("bill_cancel", billNoLabel(b) + " " + reason.trim());
+      await reloadDash();
+    }
+  }
+  if (t.dataset.billRestore && sb) {
+    const b = dashData.bills.find((x) => x.id === t.dataset.billRestore);
+    if (b && confirm(L("यह बिल वापस चालू करें?", "Restore this bill?"))) {
+      const restored = { ...b, is_cancelled: false, status: "pending" };
+      let res = await sb.from("bills").update({
+        is_cancelled: false, cancel_reason: "", refund_amount: 0, cancelled_at: null,
+        status: billStatusKey(restored)
+      }).eq("id", b.id);
+      if (res.error && /column|schema cache/i.test(res.error.message || ""))
+        res = await sb.from("bills").update({ status: billStatusKey(restored) }).eq("id", b.id);
+      if (res.error) { alert(L("सेव नहीं हुआ: ", "Could not save: ") + res.error.message); return; }
+      await logActivity("bill_restore", billNoLabel(b));
+      await reloadDash();
+    }
+  }
+  if (t.dataset.billDel && sb && confirm(L("यह बिल हटा दें?", "Delete this bill?"))) {
     await sb.from("bills").delete().eq("id", t.dataset.billDel);
     await logActivity("bill_delete", t.dataset.billDel);
     await reloadDash();
@@ -1145,7 +1478,7 @@ document.addEventListener("click", async (ev) => {
 
 document.addEventListener("submit", async (ev) => {
   const id = ev.target.id;
-  if (!["walkinForm", "offerForm", "doctorForm", "pharmaForm", "billForm", "staffForm", "staffEditForm", "wardForm", "wardEditForm", "billEditForm", "doctorEditForm", "apptEditForm"].includes(id)) return;
+  if (!["walkinForm", "offerForm", "doctorForm", "pharmaForm", "billForm", "paymentForm", "staffForm", "staffEditForm", "wardForm", "wardEditForm", "billEditForm", "doctorEditForm", "apptEditForm"].includes(id)) return;
   ev.preventDefault();
   if (!sb) { alert("Demo mode hai — Supabase config dalne ke baad ye save hoga."); return; }
   const f = new FormData(ev.target);
@@ -1177,16 +1510,30 @@ document.addEventListener("submit", async (ev) => {
       item_name: String(f.get("item_name")).trim(),
       stock_qty: Number(f.get("stock_qty") || 0)
     });
-  } else if (id === "billForm") {
-    const amount = Number(f.get("amount") || 0), paid = Number(f.get("paid_amount") || 0);
-    res = await sb.from("bills").insert({
-      patient_name: String(f.get("patient_name")).trim(),
-      amount, paid_amount: paid,
-      status: f.get("status") || (paid >= amount && amount > 0 ? "paid" : paid > 0 ? "partial" : "pending"),
-      bill_date: String(f.get("bill_date") || todayStr()),
-      notes: String(f.get("notes") || ""),
-      created_by: session.user.id
-    });
+  } else if (id === "billForm" || id === "billEditForm") {
+    const existing = id === "billEditForm"
+      ? dashData.bills.find((x) => x.id === String(f.get("id"))) : null;
+    const c = collectBill(ev.target, existing);
+    if (!c.items.length) { alert(L("कम से कम एक सेवा जोड़ें।", "Add at least one service.")); return; }
+    if (c.discount > c.subtotal) { alert(L("छूट कुल रकम से ज़्यादा नहीं हो सकती।", "Discount cannot exceed the subtotal.")); return; }
+    if (c.paid > c.amount + 0.005) { alert(L("मिला भुगतान देय रकम से ज़्यादा है।", "Amount received exceeds the net payable.")); return; }
+    res = await saveBill(c.payload, existing ? existing.id : null);
+  } else if (id === "paymentForm") {
+    const b = dashData.bills.find((x) => x.id === String(f.get("id")));
+    if (!b) return;
+    const amt = num(f.get("pay_amount"));
+    if (amt <= 0) { alert(L("सही रकम डालें।", "Enter a valid amount.")); return; }
+    const payments = [...billPayments(b), {
+      date: String(f.get("pay_date") || todayStr()), amount: amt,
+      method: String(f.get("pay_method") || "Cash"),
+      by: profile ? profile.full_name : ""
+    }];
+    const paid = payments.reduce((sum, x) => sum + x.amount, 0);
+    const net = billNet(b);
+    const status = net - paid <= 0.005 ? "paid" : paid > 0 ? "partial" : "pending";
+    res = await sb.from("bills").update({ payments, paid_amount: paid, status }).eq("id", b.id);
+    if (res.error && /column|schema cache/i.test(res.error.message || ""))
+      res = await sb.from("bills").update({ paid_amount: paid, status }).eq("id", b.id);
   } else if (id === "staffForm") {
     const list = JSON.parse(localStorage.getItem("anvi_pending_staff") || "[]");
     list.push({
@@ -1223,15 +1570,6 @@ document.addEventListener("submit", async (ev) => {
       ward_type: String(f.get("ward_type") || "General").trim() || "General",
       total_beds: total, occupied_beds: occ
     }).eq("id", String(f.get("id")));
-  } else if (id === "billEditForm") {
-    res = await sb.from("bills").update({
-      patient_name: String(f.get("patient_name")).trim(),
-      amount: Number(f.get("amount") || 0),
-      paid_amount: Number(f.get("paid_amount") || 0),
-      status: String(f.get("status")),
-      bill_date: String(f.get("bill_date") || todayStr()),
-      notes: String(f.get("notes") || "")
-    }).eq("id", String(f.get("id")));
   } else if (id === "doctorEditForm") {
     res = await sb.from("doctors").update({
       name: String(f.get("name")).trim(),
@@ -1264,7 +1602,7 @@ document.addEventListener("submit", async (ev) => {
 function exportCsv() {
   const rows = [["Token", "Patient", "Mobile", "Department", "Tareekh", "Status"].map(translateText)];
   filteredAppts().forEach((a) => rows.push(
-    [a.token_no || "", a.patient_name, a.phone, a.department, a.preferred_date, a.status]));
+    [a.token_no || "", a.patient_name, a.phone, translateText(a.department), a.preferred_date, translateText(a.status)]));
   const csv = rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));

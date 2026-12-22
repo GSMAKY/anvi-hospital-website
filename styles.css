@@ -198,3 +198,16 @@ h2{background:linear-gradient(90deg,var(--blue-dark),var(--teal));-webkit-backgr
 .footer-brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;color:#fff}
 .footer-brand img{border-radius:9px}
 @media print{.lang-switch{display:none!important}}
+
+/* Professional billing */
+.bill-form{grid-template-columns:1fr}
+.bill-form h4{margin:6px 0 0}
+.bill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.item-head,.item-row{display:grid;grid-template-columns:1fr 80px 130px 120px 40px;gap:8px;align-items:center}
+.item-head{font-weight:800;color:var(--muted);font-size:.88rem}
+.item-row input{padding:9px;border:1px solid var(--line);border-radius:9px;font:inherit;width:100%}
+.item-amt{font-weight:800;text-align:right}
+.bill-totals{display:flex;gap:20px;flex-wrap:wrap;background:#eef4fa;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.status.partial{color:var(--yellow)}
+tr.bill-cancelled{opacity:.55}
+@media(max-width:640px){.item-head{display:none}.item-row{grid-template-columns:1fr 64px 100px 34px}.item-amt{display:none}}
