@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anvi Hospital &amp; Surgical Centre, Barabanki</title>
+<meta name="description" content="Anvi Hospital & Surgical Centre, Barabanki. Dr. Pawan Kumar Yadav (Surgery). Appointment ke liye DM ya call karein: 8840466534, 8081495393.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">+</div>
+      <div>
+        <strong id="brandName">Anvi Hospital &amp; Surgical Centre</strong>
+        <span id="brandPlace">Barabanki</span>
+      </div>
+    </div>
+    <nav class="topnav">
+      <a href="#doctors">Doctors</a>
+      <a href="#appointment">Appointment</a>
+      <a href="#sampark">Sampark</a>
+      <button class="btn btn-ghost" id="navLoginBtn" type="button">Staff Login</button>
+      <button class="btn btn-ghost hidden" id="navDashBtn" type="button">Dashboard</button>
+      <button class="btn btn-ghost hidden" id="navLogoutBtn" type="button">Logout</button>
+    </nav>
+  </div>
+</header>
+
+<div id="demoBanner" class="demo-banner hidden">
+  DEMO mode: Supabase config abhi nahi dala hai, isliye data isi browser me rahega.
+  Asal live ke liye <code>config.js</code> me Supabase URL aur anon key daalo (README dekho).
+</div>
+
+<!-- ============ PUBLIC PAGE ============ -->
+<main id="publicView">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Aapki sehat, hamari zimmedari</p>
+      <h1 id="heroName">Anvi Hospital &amp; Surgical Centre, Barabanki</h1>
+      <p class="hero-sub"><span id="heroDoctor">Dr. Pawan Kumar Yadav</span> (<span id="heroDept">Surgery</span>)</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#appointment">Appointment Book Karo</a>
+        <a class="btn btn-call" id="heroCall" href="tel:8840466534">Call: 8840466534</a>
+        <a class="btn btn-insta" id="heroInsta" href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">Instagram par DM karo</a>
+      </div>
+      <p class="hero-note">Emergency me turant call karein: <a href="tel:8840466534">8840466534</a> / <a href="tel:8081495393">8081495393</a></p>
+    </div>
+  </section>
+
+  <section class="wrap section" id="doctors">
+    <h2>Hamare Doctors</h2>
+    <p class="muted">Timing aur fees asal jaankari milte hi update hongi.</p>
+    <div id="doctorGrid" class="grid cards"></div>
+  </section>
+
+  <section class="wrap section" id="appointment">
+    <h2>Online Appointment</h2>
+    <p class="muted">Form bharo, token number milega. Hospital se sampark karke samay pakka kiya jayega.</p>
+    <form id="apptForm" class="card form">
+      <label>Patient ka naam *
+        <input name="patient_name" required minlength="2" autocomplete="name" placeholder="Poora naam">
+      </label>
+      <div class="form-row">
+        <label>Umar
+          <input name="age" type="number" min="0" max="120" inputmode="numeric" placeholder="Saal">
+        </label>
+        <label>Mobile number *
+          <input name="phone" required minlength="10" inputmode="tel" autocomplete="tel" placeholder="10 ank ka number">
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Department
+          <select name="department" id="deptSelect"></select>
+        </label>
+        <label>Doctor
+          <select name="doctor_id" id="doctorSelect"></select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Tareekh *
+          <input name="preferred_date" type="date" required>
+        </label>
+        <label>Samay (agar pasand ho)
+          <input name="preferred_time" type="time">
+        </label>
+      </div>
+      <label>Dikkat / bimari ke baare me
+        <textarea name="problem" rows="3" placeholder="Jaise: pet me dard, bukhar, chot..."></textarea>
+      </label>
+      <button class="btn btn-primary btn-big" type="submit">Appointment Bhejo</button>
+      <p id="apptMsg" class="form-msg" role="status"></p>
+    </form>
+  </section>
+
+  <section class="wrap section" id="sampark">
+    <h2>Sampark</h2>
+    <div class="card">
+      <p><strong>Anvi Hospital &amp; Surgical Centre, Barabanki</strong></p>
+      <p>Call: <a href="tel:8840466534">8840466534</a> · <a href="tel:8081495393">8081495393</a></p>
+      <p>Instagram: <a href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">@anvi__hospital</a> — appointment ke liye DM karein</p>
+      <p class="muted">Pura address aur OPD timing jald yahan jode jayenge.</p>
+    </div>
+  </section>
+</main>
+
+<!-- ============ STAFF LOGIN ============ -->
+<main id="loginView" class="hidden">
+  <section class="wrap section narrow">
+    <h2>Staff Login</h2>
+    <p class="muted">Sirf hospital staff ke liye. Login Supabase Auth se hota hai, password server par check hota hai.</p>
+    <form id="loginForm" class="card form">
+      <label>Email
+        <input name="email" type="email" required autocomplete="username" placeholder="staff@anvihospital.in">
+      </label>
+      <label>Password
+        <input name="password" type="password" required autocomplete="current-password" placeholder="Password">
+      </label>
+      <button class="btn btn-primary btn-big" type="submit">Login Karo</button>
+      <p id="loginMsg" class="form-msg" role="status"></p>
+    </form>
+    <p class="muted small">Naya staff account Admin Supabase se banata hai. Account band (inactive) ho to Admin se chalu karwao.</p>
+    <button class="btn btn-ghost" id="backHomeBtn" type="button">← Website par wapas</button>
+  </section>
+</main>
+
+<!-- ============ STAFF DASHBOARD ============ -->
+<main id="dashView" class="hidden">
+  <div class="dash">
+    <aside class="sidebar">
+      <div class="side-user">
+        <strong id="sideName">Staff</strong>
+        <span id="sideRole" class="role-chip">role</span>
+      </div>
+      <nav id="sideNav"></nav>
+    </aside>
+    <section class="dash-main">
+      <div id="dashContent"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>Anvi Hospital &amp; Surgical Centre, Barabanki</span>
+    <span>Call: <a href="tel:8840466534">8840466534</a> / <a href="tel:8081495393">8081495393</a></span>
+    <a href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">@anvi__hospital</a>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

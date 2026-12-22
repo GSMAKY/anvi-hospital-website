@@ -1,0 +1,99 @@
+:root{
+  --blue:#0b5fa5; --blue-dark:#084a82; --teal:#0e9594; --ink:#17242e;
+  --muted:#5b6b78; --bg:#f4f8fb; --card:#fff; --line:#dce7ef;
+  --red:#d92d20; --green:#12805c; --yellow:#b54708; --radius:14px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+a{color:var(--blue)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.hidden{display:none!important}
+.muted{color:var(--muted)} .small{font-size:.88rem}
+h1{font-size:clamp(1.7rem,4.5vw,2.6rem);margin:.2em 0}
+h2{font-size:1.45rem;margin:0 0 .3em}
+.section{padding:28px 16px}
+.section.narrow{max-width:560px}
+
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topbar-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+.brand{display:flex;gap:10px;align-items:center}
+.brand-mark{width:40px;height:40px;border-radius:10px;background:var(--blue);color:#fff;font-size:26px;font-weight:700;display:grid;place-items:center}
+.brand strong{display:block;line-height:1.15}
+.brand span{color:var(--muted);font-size:.9rem}
+.topnav{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.topnav a{text-decoration:none;font-weight:600}
+
+.btn{display:inline-block;border:1px solid transparent;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;text-decoration:none;font-size:1rem;background:#e8f1f8;color:var(--blue-dark)}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue-dark)}
+.btn-call{background:var(--green);color:#fff}
+.btn-insta{background:#c13584;color:#fff}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn-danger{background:#fdecea;color:var(--red)}
+.btn-big{width:100%;padding:13px}
+.btn-small{padding:6px 10px;font-size:.9rem}
+
+.demo-banner{background:#fff4e5;border-bottom:1px solid #f5d9ae;color:#7a4a00;padding:10px 16px;text-align:center;font-size:.93rem}
+
+.hero{background:linear-gradient(135deg,var(--blue-dark),var(--blue) 55%,var(--teal));color:#fff;padding:44px 0 38px}
+.eyebrow{text-transform:uppercase;letter-spacing:.08em;font-weight:700;opacity:.85;margin:0}
+.hero-sub{font-size:1.2rem;margin:.2em 0 1em}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+.hero .btn-primary{background:#fff;color:var(--blue-dark)}
+.hero-note{margin-top:16px}
+.hero-note a{color:#fff;font-weight:700}
+
+.grid{display:grid;gap:14px}
+.grid.cards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.doctor-card h3{margin:.1em 0}
+.chip{display:inline-block;background:#e8f1f8;color:var(--blue-dark);border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:700}
+.chip.demo{background:#fff4e5;color:var(--yellow)}
+
+.form{display:grid;gap:14px;max-width:640px}
+.form label{display:grid;gap:6px;font-weight:600}
+.form input,.form select,.form textarea{padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;width:100%}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.form-row{grid-template-columns:1fr}}
+.form-msg{min-height:1.4em;font-weight:700}
+.form-msg.ok{color:var(--green)} .form-msg.err{color:var(--red)}
+
+/* Dashboard */
+.dash{display:grid;grid-template-columns:220px 1fr;min-height:70vh}
+.sidebar{background:#0d2f4a;color:#dbeaf6;padding:18px 12px}
+.side-user{padding:4px 8px 14px;border-bottom:1px solid #ffffff2a;margin-bottom:12px}
+.side-user strong{display:block;color:#fff}
+.role-chip{display:inline-block;background:var(--teal);color:#fff;border-radius:999px;padding:1px 10px;font-size:.8rem;font-weight:700;text-transform:capitalize}
+.sidebar nav{display:grid;gap:4px}
+.sidebar button{background:transparent;border:0;color:inherit;text-align:left;padding:10px;border-radius:9px;cursor:pointer;font:inherit;font-weight:600}
+.sidebar button:hover,.sidebar button.active{background:#ffffff1f;color:#fff}
+.dash-main{padding:22px 18px;min-width:0}
+@media(max-width:760px){
+  .dash{grid-template-columns:1fr}
+  .sidebar nav{display:flex;flex-wrap:wrap}
+}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.kpi .num{font-size:2rem;font-weight:800;line-height:1.1}
+.kpi .lbl{color:var(--muted);font-weight:600}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:18px}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.chart-card h3{margin:.1em 0 .6em}
+canvas.chart{width:100%;height:200px}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:.95rem;vertical-align:top}
+th{background:#eef4fa}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:18px}
+.status{font-weight:700;text-transform:capitalize}
+.status.pending{color:var(--yellow)} .status.confirmed{color:var(--blue)}
+.status.done,.status.paid{color:var(--green)} .status.cancelled{color:var(--red)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar select,.toolbar input{padding:9px;border:1px solid var(--line);border-radius:9px;font:inherit}
+.alert-red{background:#fdecea;border:1px solid #f5c6c0;color:#7a1a12;border-radius:10px;padding:10px 14px;font-weight:700;margin-bottom:14px}
+.alert-yellow{background:#fff4e5;border:1px solid #f5d9ae;color:#7a4a00;border-radius:10px;padding:10px 14px;font-weight:700;margin-bottom:14px}
+.inline-form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.inline-form input,.inline-form select{padding:9px;border:1px solid var(--line);border-radius:9px;font:inherit}
+
+.footer{background:#0d2f4a;color:#dbeaf6;padding:20px 0;margin-top:30px}
+.footer .wrap{display:flex;gap:18px;flex-wrap:wrap}
+.footer a{color:#fff}
