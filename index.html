@@ -84,7 +84,15 @@
   <section class="wrap section" id="doctors">
     <h2>Hamare Doctors</h2>
     <p class="muted">Timing aur fees asal jaankari milte hi update hongi.</p>
-    <div id="doctorGrid" class="grid cards"></div>
+    <div id="doctorGrid" class="grid cards">
+      <article class="card doctor-card">
+        <span class="chip">Surgery</span>
+        <h3>Dr. Pawan Kumar Yadav</h3>
+        <div class="doc-meta"><p class="muted">Department: Surgery</p>
+        <p class="muted">OPD Timing jald update hogi</p></div>
+        <p style="margin-top:12px"><a class="btn btn-primary btn-small" href="#appointment">Appointment Book Karo</a></p>
+      </article>
+    </div>
   </section>
 
   <section class="wrap section" id="appointment">
@@ -217,8 +225,9 @@
   </div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<!-- Supabase library app.js peeche se load karta hai, taaki CDN slow
+     ho to bhi page aur bhasha turant chale, load par na atke. -->
+<script defer src="config.js"></script>
+<script defer src="app.js"></script>
 </body>
 </html>

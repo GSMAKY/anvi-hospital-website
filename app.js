@@ -4,9 +4,37 @@
 const CFG = window.APP_CONFIG || {};
 const CONFIGURED = CFG.SUPABASE_URL && !CFG.SUPABASE_URL.includes("YOUR-PROJECT")
   && CFG.SUPABASE_ANON_KEY && !CFG.SUPABASE_ANON_KEY.includes("YOUR_");
-const sb = CONFIGURED && window.supabase
-  ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY)
-  : null;
+/* Supabase library page ko roke bina peeche se load hoti hai.
+   CDN slow/fail ho to bhi public page aur bhasha turant chalti hai;
+   library aate hi database wala hissa apne aap chalu ho jata hai. */
+let sb = null;
+const sbWaiters = [];
+function whenSb(cb) { if (sb) cb(); else sbWaiters.push(cb); }
+let resolveSbReady;
+const sbReady = new Promise((r) => { resolveSbReady = r; });
+function loadSupabase() {
+  if (!CONFIGURED) { resolveSbReady(null); return; }
+  if (window.supabase) {
+    sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+    resolveSbReady(sb); return;
+  }
+  let settled = false;
+  const settle = () => { if (!settled) { settled = true; resolveSbReady(sb); } };
+  const timer = setTimeout(settle, 8000);
+  const s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.js";
+  s.async = true;
+  s.onload = () => {
+    clearTimeout(timer);
+    if (window.supabase && !sb) {
+      sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+      sbWaiters.splice(0).forEach((cb) => { try { cb(); } catch (e) {} });
+    }
+    settle();
+  };
+  s.onerror = () => { clearTimeout(timer); settle(); };
+  document.head.appendChild(s);
+}
 
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (v) => String(v == null ? "" : v)
@@ -16,7 +44,8 @@ const todayStr = () => new Date().toISOString().slice(0, 10);
 const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 
 /* ---------- Hindi / English language ---------- */
-const LANG = localStorage.getItem("anvi_lang") === "en" ? "en" : "hi";
+let LANG = "hi";
+try { LANG = localStorage.getItem("anvi_lang") === "en" ? "en" : "hi"; } catch (e) {}
 /* [asal text, Hindi (Devanagari), English] — doctor ke naam, number aur
    hospital ka naam jaan-boojh kar nahi badle gaye hain. */
 const I18N = [
@@ -73,6 +102,7 @@ const I18N = [
   ["Pehle apna role chunein (Admin / Doctor / Receptionist / Nurse / Pharmacy / Billing).", "पहले अपना रोल चुनें (एडमिन / डॉक्टर / रिसेप्शनिस्ट / नर्स / फार्मेसी / बिलिंग)।", "Choose your role first (Admin / Doctor / Receptionist / Nurse / Pharmacy / Billing)."],
   ["Login ho raha hai...", "लॉगिन हो रहा है...", "Logging in..."],
   ["Login nahi hua: email/password galat hai ya account band hai.", "लॉगिन नहीं हुआ: ईमेल/पासवर्ड गलत है या अकाउंट बंद है।", "Login failed: the email/password is wrong or the account is inactive."],
+  ["Internet slow hai, login server se jud nahi paya. Thodi der baad dobara try karein.", "इंटरनेट धीमा है, लॉगिन सर्वर से जुड़ नहीं पाया। थोड़ी देर बाद दोबारा कोशिश करें।", "The internet is slow and the login server could not be reached. Please try again in a little while."],
   ["Role galat chuna hai. Is account ka asal role", "रोल गलत चुना है। इस अकाउंट का असली रोल", "Wrong role selected. This account's actual role is"],
   ["hai — upar wahi role chun kar dobara login karein.", "है — ऊपर वही रोल चुनकर दोबारा लॉगिन करें।", "— select that role above and log in again."],
   ["Account abhi chalu nahi hai. Admin se role dekar activate karwao.", "अकाउंट अभी चालू नहीं है। एडमिन से रोल देकर सक्रिय करवाएँ।", "This account is not active yet. Ask the Admin to assign a role and activate it."],
@@ -309,17 +339,30 @@ const I18N = [
   ["me wahi email aur password banana hoga.", "में वही ईमेल और पासवर्ड बनाना होगा।", "and create the same email and password there."],
   ["Barabanki", "बाराबंकी", "Barabanki"]
 ];
-const I18N_PAIRS = I18N
-  .map((e) => [e[0], LANG === "hi" ? e[1] : e[2]])
-  .filter((p) => p[0] && p[1] && p[0] !== p[1])
-  .sort((a, b) => b[0].length - a[0].length);
+let I18N_PAIRS = [];
+const translateCache = new Map();
+function buildI18nPairs() {
+  I18N_PAIRS = I18N
+    .map((e) => [e[0], LANG === "hi" ? e[1] : e[2]])
+    .filter((p) => p[0] && p[1] && p[0] !== p[1])
+    .sort((a, b) => b[0].length - a[0].length);
+  translateCache.clear();
+}
+buildI18nPairs();
 function translateText(s) {
-  let out = String(s == null ? "" : s);
+  const key = String(s == null ? "" : s);
+  if (translateCache.has(key)) return translateCache.get(key);
+  let out = key;
   for (const [from, to] of I18N_PAIRS) {
     if (out.includes(from)) out = out.split(from).join(to);
   }
+  translateCache.set(key, out);
   return out;
 }
+/* Har text ka asal (Hinglish) roop yaad rakho, taaki bhasha bina
+   page reload kiye Hindi <-> English baar-baar badli ja sake. */
+const origText = new WeakMap(); // node -> {orig, applied}
+const origAttr = new WeakMap(); // el -> {placeholder:{orig,applied}, title:{...}}
 let i18nApplying = false;
 function applyI18n(root) {
   if (i18nApplying || !root) return;
@@ -337,22 +380,77 @@ function applyI18n(root) {
     nodes.forEach((n) => {
       const opt = n.parentElement.closest("option");
       if (opt && opt.getAttribute("value") === null) opt.value = opt.textContent;
-      const tr = translateText(n.nodeValue);
+      let rec = origText.get(n);
+      if (!rec) { rec = { orig: n.nodeValue, applied: null }; origText.set(n, rec); }
+      else if (rec.applied !== null && n.nodeValue !== rec.applied) rec.orig = n.nodeValue;
+      const tr = translateText(rec.orig);
       if (tr !== n.nodeValue) n.nodeValue = tr;
+      rec.applied = tr;
     });
     root.querySelectorAll("[placeholder],[title]").forEach((el) => {
       if (el.closest("[data-no-i18n]")) return;
+      let recs = origAttr.get(el);
+      if (!recs) { recs = {}; origAttr.set(el, recs); }
       ["placeholder", "title"].forEach((attr) => {
         const v = el.getAttribute(attr);
-        if (v) { const tr = translateText(v); if (tr !== v) el.setAttribute(attr, tr); }
+        if (!v) return;
+        let rec = recs[attr];
+        if (!rec) { rec = { orig: v, applied: null }; recs[attr] = rec; }
+        else if (rec.applied !== null && v !== rec.applied) rec.orig = v;
+        const tr = translateText(rec.orig);
+        if (tr !== v) el.setAttribute(attr, tr);
+        rec.applied = tr;
       });
     });
   } finally { i18nApplying = false; }
 }
+const ORIG_TITLE = document.title;
+function updateLangButtons() {
+  document.querySelectorAll("[data-lang]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.lang === LANG);
+    b.setAttribute("aria-pressed", b.dataset.lang === LANG ? "true" : "false");
+  });
+}
+/* Form me bhari jaankari bhasha badalne par na ude */
+function preserveFormValues(container, rerender) {
+  if (!container) { rerender(); return; }
+  const saved = [];
+  container.querySelectorAll("input,select,textarea").forEach((el, i) => {
+    saved.push({ i, name: el.name || "", id: el.id || "", type: el.type || "",
+      value: el.value, checked: !!el.checked });
+  });
+  rerender();
+  const els = container.querySelectorAll("input,select,textarea");
+  saved.forEach((s) => {
+    let el = null;
+    els.forEach((c, i) => {
+      if (!el && ((s.id && c.id === s.id) ||
+        (s.name && c.name === s.name && c.type === s.type && i === s.i))) el = c;
+    });
+    if (!el) return;
+    if (s.type === "checkbox" || s.type === "radio") el.checked = s.checked;
+    else if (s.value) el.value = s.value;
+  });
+}
+/* Bhasha bina reload ke badlo — page turant usi bhasha me dikhega,
+   database ya CDN ka intezaar bilkul nahi. */
 function setLanguage(lang) {
+  if (lang !== "hi" && lang !== "en") return;
   if (lang === LANG) return;
-  localStorage.setItem("anvi_lang", lang);
-  location.reload();
+  LANG = lang;
+  try { localStorage.setItem("anvi_lang", lang); } catch (e) {}
+  buildI18nPairs();
+  document.documentElement.lang = LANG;
+  document.title = translateText(ORIG_TITLE);
+  updateLangButtons();
+  applyI18n(document.body);
+  renderPublic();
+  applyI18n(document.body);
+  if (profile && !$("#dashView").classList.contains("hidden")) {
+    renderSideNav();
+    preserveFormValues($("#dashContent"), renderSection);
+    applyI18n(document.body);
+  }
 }
 const _nativeAlert = window.alert.bind(window);
 const _nativeConfirm = window.confirm.bind(window);
@@ -425,7 +523,9 @@ const genderLabel = (g) => ({ Male: L("पुरुष", "Male"), Female: L("म
   Other: L("अन्य", "Other") }[g] || g || "");
 let billReportDate = todayStr();
 
-let doctors = DEMO_DOCTORS.slice();
+/* Shuruaat me sirf asal doctor ka card turant dikhe; database se
+   asal list aate hi badal jayegi. DEMO card public ko nahi dikhega. */
+let doctors = [DEMO_DOCTORS[0]];
 let departments = DEMO_DEPTS.slice();
 let session = null;      // supabase session
 let profile = null;      // {full_name, role, is_active}
@@ -460,15 +560,7 @@ function show(view) {
 }
 
 /* ---------- Public data ---------- */
-async function loadPublic() {
-  if (sb) {
-    const [d, dep] = await Promise.all([
-      sb.from("doctors").select("*").eq("is_active", true).order("sort_order"),
-      sb.from("departments").select("*").eq("is_active", true).order("name")
-    ]);
-    if (!d.error && d.data && d.data.length) doctors = d.data;
-    if (!dep.error && dep.data && dep.data.length) departments = dep.data.map((x) => x.name);
-  }
+function renderPublic() {
   $("#doctorGrid").innerHTML = doctors.map((doc) => `
     <article class="card doctor-card">
       <span class="chip">${esc(doc.department)}</span>
@@ -482,9 +574,30 @@ async function loadPublic() {
       </div>
       <p style="margin-top:12px"><a class="btn btn-primary btn-small" href="#appointment">Appointment Book Karo</a></p>
     </article>`).join("");
-  $("#deptSelect").innerHTML = departments.map((d) => `<option>${esc(d)}</option>`).join("");
-  $("#doctorSelect").innerHTML = '<option value="">Koi bhi / baad me tay hoga</option>' +
+  const deptSel = $("#deptSelect"), docSel = $("#doctorSelect");
+  const prevDept = deptSel.value, prevDoc = docSel.value;
+  deptSel.innerHTML = departments.map((d) => `<option>${esc(d)}</option>`).join("");
+  docSel.innerHTML = '<option value="">Koi bhi / baad me tay hoga</option>' +
     doctors.map((doc) => `<option value="${esc(doc.id)}">${esc(doc.name)} (${esc(doc.department)})</option>`).join("");
+  if (prevDept && departments.includes(prevDept)) deptSel.value = prevDept;
+  if (prevDoc && doctors.some((d) => String(d.id) === prevDoc)) docSel.value = prevDoc;
+}
+async function loadPublic() {
+  /* Pehle turant dikhao (fallback doctors), fir database se asal list lao.
+     Database slow ho to page atka hua nahi lagega. */
+  renderPublic();
+  if (!sb) return;
+  try {
+    const timeout = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("timeout")), 4000));
+    const [d, dep] = await Promise.race([Promise.all([
+      sb.from("doctors").select("*").eq("is_active", true).order("sort_order"),
+      sb.from("departments").select("*").eq("is_active", true).order("name")
+    ]), timeout]);
+    if (!d.error && d.data && d.data.length) doctors = d.data;
+    if (!dep.error && dep.data && dep.data.length) departments = dep.data.map((x) => x.name);
+    renderPublic();
+  } catch (e) { /* fallback list pehle se dikh rahi hai */ }
 }
 
 function makeToken() {
@@ -513,6 +626,12 @@ async function submitAppointment(ev) {
     source: "website", status: "pending", token_no: makeToken()
   };
   msg.className = "form-msg"; msg.textContent = "Bhej rahe hain...";
+  if (CONFIGURED && !sb) await sbReady;
+  if (CONFIGURED && !sb) {
+    msg.className = "form-msg err";
+    msg.textContent = "Booking save nahi hui. Kripya call karein: " + CFG.PHONE_1;
+    return;
+  }
   if (sb) {
     const { error } = await sb.from("appointments").insert(payload);
     if (error) {
@@ -549,7 +668,7 @@ async function submitLogin(ev) {
   const f = new FormData(ev.target);
   const msg = $("#loginMsg");
   msg.className = "form-msg";
-  if (!sb) {
+  if (!CONFIGURED) {
     msg.className = "form-msg err";
     msg.textContent = "Supabase config abhi nahi dala hai, isliye asal login nahi chalega. README ke steps se config.js bharo.";
     return;
@@ -561,6 +680,12 @@ async function submitLogin(ev) {
     return;
   }
   msg.textContent = "Login ho raha hai...";
+  if (!sb) await sbReady;
+  if (!sb) {
+    msg.className = "form-msg err";
+    msg.textContent = "Internet slow hai, login server se jud nahi paya. Thodi der baad dobara try karein.";
+    return;
+  }
   const { error } = await sb.auth.signInWithPassword({
     email: String(f.get("email") || "").trim(),
     password: String(f.get("password") || "")
@@ -621,13 +746,16 @@ async function loadDashData() {
   };
 }
 
-async function openDashboard() {
-  $("#sideName").textContent = (profile && profile.full_name) || "Staff";
-  $("#sideRole").textContent = profile ? profile.role : "";
+function renderSideNav() {
   const sections = ROLE_SECTIONS[profile.role] || ["dashboard"];
   if (!sections.includes(activeSection)) activeSection = "dashboard";
   $("#sideNav").innerHTML = sections.map((s) =>
     `<button type="button" data-section="${s}" class="${s === activeSection ? "active" : ""}">${SECTION_LABEL[s]}</button>`).join("");
+}
+async function openDashboard() {
+  $("#sideName").textContent = (profile && profile.full_name) || "Staff";
+  $("#sideRole").textContent = profile ? profile.role : "";
+  renderSideNav();
   await loadDashData();
   renderSection();
   show("dashView");
@@ -1614,15 +1742,17 @@ function exportCsv() {
 /* ---------- Start ---------- */
 async function init() {
   document.documentElement.lang = LANG;
-  document.title = translateText(document.title);
-  document.querySelectorAll("[data-lang]").forEach((b) => {
-    b.classList.toggle("active", b.dataset.lang === LANG);
-    b.setAttribute("aria-pressed", b.dataset.lang === LANG ? "true" : "false");
-    b.addEventListener("click", () => setLanguage(b.dataset.lang));
-  });
+  document.title = translateText(ORIG_TITLE);
+  updateLangButtons();
+  document.querySelectorAll("[data-lang]").forEach((b) =>
+    b.addEventListener("click", () => setLanguage(b.dataset.lang)));
   applyI18n(document.body);
-  new MutationObserver(() => applyI18n(document.body))
-    .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title"] });
+  let i18nQueued = false;
+  new MutationObserver(() => {
+    if (i18nQueued) return;
+    i18nQueued = true;
+    requestAnimationFrame(() => { i18nQueued = false; applyI18n(document.body); });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title"] });
   if (!CONFIGURED) $("#demoBanner").classList.remove("hidden");
   const dateInput = $("[name=preferred_date]", $("#apptForm"));
   dateInput.value = todayStr(); dateInput.min = todayStr();
@@ -1632,9 +1762,14 @@ async function init() {
   $("#backHomeBtn").addEventListener("click", () => show("publicView"));
   $("#navDashBtn").addEventListener("click", openDashboard);
   $("#navLogoutBtn").addEventListener("click", logout);
-  await loadPublic();
-  await refreshSession();
-  if (session && profile && profile.is_active) await openDashboard();
-  else show("publicView");
+  show("publicView");
+  /* Doctor card aur poora page turant; database peeche se aayega */
+  loadPublic();
+  loadSupabase();
+  whenSb(async () => {
+    loadPublic();
+    await refreshSession();
+    if (session && profile && profile.is_active) await openDashboard();
+  });
 }
 init();
