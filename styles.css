@@ -136,3 +136,50 @@ td .btn{margin:2px 2px 2px 0}
   .btn-emergency,.btn-emergency-alt{width:100%;text-align:center}
   table{font-size:.9rem}
 }
+
+/* Attractive colourful + halki animation (22 Dec 2026) */
+:root{--violet:#7c3aed;--pink:#db2777;--orange:#f59e0b}
+body{background:linear-gradient(180deg,#eef6ff 0,#f4f8fb 320px,#fdf4ff 100%)}
+.topbar{background:linear-gradient(90deg,#ffffff,#eef6ff);box-shadow:0 2px 14px #0b5fa51a}
+.brand-mark{background:linear-gradient(135deg,var(--blue),var(--teal));box-shadow:0 4px 12px #0b5fa555;animation:pulseSoft 2.6s ease-in-out infinite}
+@keyframes pulseSoft{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#073b6b,#0b5fa5 38%,#0e9594 72%,#7c3aed 115%);background-size:180% 180%;animation:heroShift 14s ease-in-out infinite}
+@keyframes heroShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.hero-in{position:relative;z-index:2;animation:fadeUp .7s ease both}
+.shape{position:absolute;border-radius:50%;opacity:.22;z-index:1;pointer-events:none}
+.shape-1{width:260px;height:260px;background:#38bdf8;right:-70px;top:-90px;animation:floaty 7s ease-in-out infinite}
+.shape-2{width:170px;height:170px;background:#f472b6;right:120px;bottom:-90px;animation:floaty 9s ease-in-out infinite reverse}
+.shape-3{width:auto;height:auto;background:none;color:#fff;font-size:120px;font-weight:800;left:-18px;bottom:-46px;opacity:.12;animation:floaty 8s ease-in-out infinite}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.section{animation:fadeUp .6s ease both}
+.btn{transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px #0b5fa533}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn-map{background:linear-gradient(135deg,#16a34a,#0e9594);color:#fff}
+.btn-insta{background:linear-gradient(135deg,#f59e0b,#db2777 55%,#7c3aed)}
+.card{box-shadow:0 2px 10px #17242e0d;transition:transform .2s ease,box-shadow .2s ease}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 26px #0b5fa522}
+.doctor-card{border-top:5px solid var(--teal)}
+.doctor-card:nth-child(3n+2){border-top-color:var(--violet)}
+.doctor-card:nth-child(3n){border-top-color:var(--pink)}
+.hero-stats div{backdrop-filter:blur(4px);transition:transform .2s ease,background .2s ease}
+.hero-stats div:hover{transform:translateY(-4px);background:#ffffff33}
+h2{background:linear-gradient(90deg,var(--blue-dark),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+.emergency-card h2{background:none;color:var(--red)}
+.kpi{border-top:5px solid var(--blue);transition:transform .2s ease,box-shadow .2s ease}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 10px 22px #0b5fa51f}
+.kpi:nth-child(2){border-top-color:var(--teal)}.kpi:nth-child(3){border-top-color:var(--orange)}.kpi:nth-child(4){border-top-color:var(--pink)}
+.sidebar{background:linear-gradient(180deg,#0d2f4a,#123f63 55%,#3b2a6b)}
+.role-picker{border:2px solid var(--line);border-radius:12px;padding:14px;margin:0}
+.role-picker legend{font-weight:800;padding:0 6px}
+.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.role-grid label{cursor:pointer}
+.role-grid input{position:absolute;opacity:0}
+.role-grid span{display:block;text-align:center;padding:14px 6px;border:2px solid var(--line);border-radius:12px;font-weight:700;background:#f8fbfe;transition:all .18s ease}
+.role-grid label:hover span{border-color:var(--teal);transform:translateY(-2px)}
+.role-grid input:checked+span{background:linear-gradient(135deg,var(--blue),var(--teal));color:#fff;border-color:transparent;box-shadow:0 8px 18px #0b5fa544}
+.login-card{box-shadow:0 14px 34px #0b5fa522;border-top:6px solid var(--teal)}
+.footer{background:linear-gradient(90deg,#0d2f4a,#123f63,#3b2a6b)}
+@media(max-width:640px){.role-grid{grid-template-columns:repeat(2,1fr)}.shape-3{font-size:80px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -19,7 +19,7 @@
 <meta name="twitter:description" content="Online appointment, doctors, emergency sampark: 8840466534 / 8081495393.">
 <meta name="theme-color" content="#0b5fa5">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":["MedicalOrganization","Hospital"],"name":"Anvi Hospital & Surgical Centre","url":"https://anvi-hospital-website.vercel.app/","telephone":["+91-8840466534","+91-8081495393"],"address":{"@type":"PostalAddress","addressLocality":"Barabanki","addressRegion":"Uttar Pradesh","addressCountry":"IN"},"sameAs":["https://www.instagram.com/anvi__hospital"],"medicalSpecialty":"Surgical","employee":{"@type":"Physician","name":"Dr. Pawan Kumar Yadav","medicalSpecialty":"Surgical"}}
+{"@context":"https://schema.org","@type":["MedicalOrganization","Hospital"],"name":"Anvi Hospital & Surgical Centre","url":"https://anvi-hospital-website.vercel.app/","telephone":["+91-8840466534","+91-8081495393"],"address":{"@type":"PostalAddress","addressLocality":"Barabanki","addressRegion":"Uttar Pradesh","addressCountry":"IN"},"sameAs":["https://www.instagram.com/anvi__hospital"],"hasMap":"https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7","medicalSpecialty":"Surgical","employee":{"@type":"Physician","name":"Dr. Pawan Kumar Yadav","medicalSpecialty":"Surgical"}}
 </script>
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -54,7 +54,8 @@
 <!-- ============ PUBLIC PAGE ============ -->
 <main id="publicView">
   <section class="hero">
-    <div class="wrap">
+    <span class="shape shape-1" aria-hidden="true"></span><span class="shape shape-2" aria-hidden="true"></span><span class="shape shape-3" aria-hidden="true">+</span>
+    <div class="wrap hero-in">
       <p class="eyebrow">Aapki sehat, hamari zimmedari</p>
       <h1 id="heroName">Anvi Hospital &amp; Surgical Centre, Barabanki</h1>
       <p class="hero-sub"><span id="heroDoctor">Dr. Pawan Kumar Yadav</span> (<span id="heroDept">Surgery</span>)</p>
@@ -62,6 +63,7 @@
         <a class="btn btn-primary" href="#appointment">Appointment Book Karo</a>
         <a class="btn btn-call" id="heroCall" href="tel:8840466534">Call: 8840466534</a>
         <a class="btn btn-insta" id="heroInsta" href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">Instagram par DM karo</a>
+        <a class="btn btn-map" href="https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7" target="_blank" rel="noopener">📍 Google Maps par raasta dekho</a>
       </div>
       <p class="hero-note">Emergency me turant call karein: <a href="tel:8840466534">8840466534</a> / <a href="tel:8081495393">8081495393</a></p>
       <div class="hero-stats">
@@ -144,7 +146,8 @@
       <p><strong>Anvi Hospital &amp; Surgical Centre, Barabanki</strong></p>
       <p>Call: <a href="tel:8840466534">8840466534</a> · <a href="tel:8081495393">8081495393</a></p>
       <p>Instagram: <a href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">@anvi__hospital</a> — appointment ke liye DM karein</p>
-      <p class="muted">Pura address aur OPD timing jald yahan jode jayenge.</p>
+      <p><a class="btn btn-map" href="https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7" target="_blank" rel="noopener">📍 Google Maps par raasta dekho</a></p>
+      <p class="muted">Hospital tak pahunchne ke liye upar wale Maps button par click karein. OPD timing jald yahan jodi jayegi.</p>
     </div>
   </section>
 </main>
@@ -154,7 +157,19 @@
   <section class="wrap section narrow">
     <h2>Staff Login</h2>
     <p class="muted">Sirf hospital staff ke liye. Login Supabase Auth se hota hai, password server par check hota hai.</p>
-    <form id="loginForm" class="card form">
+    <form id="loginForm" class="card form login-card">
+      <fieldset class="role-picker">
+        <legend>1. Apna role chunein</legend>
+        <div class="role-grid">
+          <label><input type="radio" name="role" value="admin" required><span>👑 Admin</span></label>
+          <label><input type="radio" name="role" value="doctor"><span>🩺 Doctor</span></label>
+          <label><input type="radio" name="role" value="reception"><span>🛎️ Receptionist</span></label>
+          <label><input type="radio" name="role" value="nurse"><span>💉 Nurse</span></label>
+          <label><input type="radio" name="role" value="pharmacy"><span>💊 Pharmacy</span></label>
+          <label><input type="radio" name="role" value="billing"><span>🧾 Billing</span></label>
+        </div>
+      </fieldset>
+      <p class="muted small" style="margin:0">2. Fir apni email aur password daalein. Har role ko sirf uske kaam ke page dikhenge.</p>
       <label>Email
         <input name="email" type="email" required autocomplete="username" placeholder="staff@anvihospital.in">
       </label>
@@ -190,6 +205,7 @@
     <span>Anvi Hospital &amp; Surgical Centre, Barabanki</span>
     <span>Call: <a href="tel:8840466534">8840466534</a> / <a href="tel:8081495393">8081495393</a></span>
     <a href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">@anvi__hospital</a>
+    <a href="https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7" target="_blank" rel="noopener">📍 Google Maps par raasta dekho</a>
   </div>
 </footer>
 

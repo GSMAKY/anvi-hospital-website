@@ -41,6 +41,7 @@ const ROLE_SECTIONS = {
   pharmacy:  ["dashboard", "offers", "pharmacy"],
   billing:   ["dashboard", "offers", "billing"]
 };
+const ROLE_LABEL = { admin:"Admin", doctor:"Doctor", reception:"Receptionist", nurse:"Nurse", pharmacy:"Pharmacy", billing:"Billing" };
 const SECTION_LABEL = {
   dashboard: "Dashboard", appointments: "Appointments", doctors: "Doctors",
   offers: "Offers (Staff)", wards: "Wards & Beds", pharmacy: "Pharmacy",
@@ -151,6 +152,12 @@ async function submitLogin(ev) {
     msg.textContent = "Supabase config abhi nahi dala hai, isliye asal login nahi chalega. README ke steps se config.js bharo.";
     return;
   }
+  const chosenRole = String(f.get("role") || "");
+  if (!chosenRole) {
+    msg.className = "form-msg err";
+    msg.textContent = "Pehle apna role chunein (Admin / Doctor / Receptionist / Nurse / Pharmacy / Billing).";
+    return;
+  }
   msg.textContent = "Login ho raha hai...";
   const { error } = await sb.auth.signInWithPassword({
     email: String(f.get("email") || "").trim(),
@@ -162,6 +169,13 @@ async function submitLogin(ev) {
     return;
   }
   await refreshSession();
+  if (profile && profile.is_active && profile.role !== chosenRole) {
+    msg.className = "form-msg err";
+    msg.textContent = "Role galat chuna hai. Is account ka asal role " +
+      (ROLE_LABEL[profile.role] || profile.role) + " hai — upar wahi role chun kar dobara login karein.";
+    await sb.auth.signOut(); session = null; profile = null; show("loginView");
+    return;
+  }
   if (!profile || !profile.is_active) {
     msg.className = "form-msg err";
     msg.textContent = "Account abhi chalu nahi hai. Admin se role dekar activate karwao.";
@@ -389,17 +403,25 @@ function viewStaff() {
       <td>${esc(x.role)}</td><td>${esc(x.phone || "-")}</td>
       <td><button class="btn btn-danger btn-small" data-pending-staff-del="${i}" type="button">Hatao</button></td></tr>`).join("")}
     </table></div>` : ""}
+    <div class="alert-yellow"><strong>Password ke baare me:</strong> Staff ka asal password
+    koi nahi dekh sakta — Admin bhi nahi. Supabase password ko hash karke rakhta hai,
+    isliye password dikhana mumkin nahi hai. Koi staff password bhool jaye to neeche
+    <strong>"Password Reset Link Bhejo"</strong> dabayein, uski email par naya password
+    banane ka link chala jayega.</div>
     <h3>Chalu Staff List</h3>
     ${editing.staff ? staffEditForm() : ""}
     <div class="table-wrap"><table>
-    <tr><th>Naam</th><th>Role</th><th>Mobile</th><th>Halat</th><th>Action</th></tr>
+    <tr><th>Naam</th><th>Login ID (Email)</th><th>Role</th><th>Mobile</th><th>Halat</th><th>Action</th></tr>
     ${dashData.staff.length ? dashData.staff.map((x) => `<tr>
-      <td>${esc(x.full_name || "-")}</td><td>${esc(x.role)}</td><td>${esc(x.phone || "-")}</td>
+      <td>${esc(x.full_name || "-")}</td>
+      <td>${esc(x.email || (session && session.user && x.id === session.user.id ? session.user.email : "") || "Email save nahi hai — schema update chalao")}</td>
+      <td>${esc(ROLE_LABEL[x.role] || x.role)}</td><td>${esc(x.phone || "-")}</td>
       <td style="font-weight:800;color:${x.is_active ? "var(--green)" : "var(--red)"}">${x.is_active ? "Active" : "Band"}</td>
       <td><button class="btn btn-small" data-edit="staff:${esc(x.id)}" type="button">Edit</button>
+      ${(x.email || (session && session.user && x.id === session.user.id)) ? `<button class="btn btn-small" data-staff-reset="${esc(x.email || session.user.email)}" type="button">Password Reset Link Bhejo</button>` : ""}
       <button class="btn btn-small" data-staff-toggle="${esc(x.id)}" type="button">${x.is_active ? "Band Karo" : "Chalu Karo"}</button>
       <button class="btn btn-danger btn-small" data-staff-del="${esc(x.id)}" type="button">Delete</button></td></tr>`).join("")
-      : '<tr><td colspan="5" class="muted">Abhi koi staff profile nahi hai.</td></tr>'}
+      : '<tr><td colspan="6" class="muted">Abhi koi staff profile nahi hai.</td></tr>'}
     </table></div>
     <p class="muted">Delete karne par staff ka profile hat jayega aur login band ho jayega.
     Asal Auth user Supabase se alag se hatana hoga.</p>`;
@@ -411,6 +433,7 @@ function staffEditForm() {
   return `<form id="staffEditForm" class="edit-form"><h3>Staff Edit</h3>
     <input type="hidden" name="id" value="${esc(x.id)}">
     <label>Naam<input name="full_name" required value="${esc(x.full_name || "")}"></label>
+    <label>Login ID (Email)<input name="email" type="email" value="${esc(x.email || "")}" placeholder="staff ki email"></label>
     <label>Role<select name="role">${roleOptions(x.role)}</select></label>
     <label>Mobile<input name="phone" value="${esc(x.phone || "")}"></label>
     <label>Halat<select name="is_active">
@@ -769,6 +792,14 @@ document.addEventListener("click", async (ev) => {
     await logActivity("staff_delete", t.dataset.staffDel);
     await reloadDash();
   }
+  if (t.dataset.staffReset && sb) {
+    const em = t.dataset.staffReset;
+    if (confirm(em + " par password reset link bhejein?")) {
+      const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+      alert(error ? "Link nahi gaya: " + error.message : "Password reset link " + em + " par bhej diya gaya hai.");
+      if (!error) await logActivity("staff_password_reset", em);
+    }
+  }
   if (t.dataset.pendingStaffDel != null) {
     const list = JSON.parse(localStorage.getItem("anvi_pending_staff") || "[]");
     list.splice(Number(t.dataset.pendingStaffDel), 1);
@@ -832,12 +863,16 @@ document.addEventListener("submit", async (ev) => {
     alert("Staff pending list me jud gaya. Login chalu karne ke liye Supabase Authentication me isi email se user banao, fir yahan role/active set karo.");
     renderSection(); return;
   } else if (id === "staffEditForm") {
-    res = await sb.from("profiles").update({
+    const upd = {
       full_name: String(f.get("full_name")).trim(),
       role: String(f.get("role")),
       phone: String(f.get("phone") || "").trim(),
       is_active: f.get("is_active") === "true"
-    }).eq("id", String(f.get("id")));
+    };
+    const em = String(f.get("email") || "").trim();
+    if (em) upd.email = em;
+    res = await sb.from("profiles").update(upd).eq("id", String(f.get("id")));
+    if (res.error && upd.email) { delete upd.email; res = await sb.from("profiles").update(upd).eq("id", String(f.get("id"))); }
   } else if (id === "wardForm") {
     res = await sb.from("wards").insert({
       name: String(f.get("name")).trim(),
