@@ -445,6 +445,7 @@ function setLanguage(lang) {
   updateLangButtons();
   applyI18n(document.body);
   renderPublic();
+  updateChatLang();
   applyI18n(document.body);
   if (profile && !$("#dashView").classList.contains("hidden")) {
     renderSideNav();
@@ -1739,6 +1740,315 @@ function exportCsv() {
   URL.revokeObjectURL(a.href);
 }
 
+/* ---------- Anvi Sahayak chat assistant ----------
+   Patient ke aam sawalon ke jawab website ke asal data se deta hai.
+   Koi bahari library nahi, isliye page slow nahi hota. Jawab usi
+   bhasha me milta hai jisme patient likhta hai: Devanagari Hindi,
+   Roman Hindi ya English. Jo jaankari pakki nahi, wo nahi banata —
+   call karne ko kehta hai. */
+const CHAT_MAPS = "https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7";
+const chatPhone1 = () => CFG.PHONE_1 || "8840466534";
+const chatPhone2 = () => CFG.PHONE_2 || "8081495393";
+const chatInsta = () => CFG.INSTAGRAM || "anvi__hospital";
+let chatEls = null;
+let chatOpened = false;
+
+const CHAT_UI = {
+  hi: { name: "अन्वी सहायक", sub: "Anvi Hospital की जानकारी",
+    placeholder: "अपना सवाल लिखें…", send: "भेजें", close: "चैट बंद करें",
+    open: "अन्वी सहायक से बात करें",
+    welcome: "नमस्ते! मैं अन्वी सहायक हूँ। डॉक्टर का समय, फ़ीस, अपॉइंटमेंट या रास्ते के बारे में पूछिए।",
+    quick: ["डॉक्टर का समय", "फ़ीस कितनी है", "अपॉइंटमेंट कैसे लूँ", "रास्ता बताओ"] },
+  en: { name: "Anvi Assistant", sub: "Anvi Hospital information",
+    placeholder: "Type your question…", send: "Send", close: "Close chat",
+    open: "Chat with Anvi Assistant",
+    welcome: "Hello! I am the Anvi Assistant. Ask me about doctor timings, fees, appointments or directions.",
+    quick: ["Doctor timings", "What are the fees?", "How do I book an appointment?", "Show me directions"] }
+};
+
+function chatRealDoctors() {
+  const list = (doctors || []).filter((d) =>
+    d && !d.is_demo && !/^demo/i.test(String(d.name || "")));
+  return list.length ? list : [{ name: CFG.DOCTOR_NAME || "Dr. Pawan Kumar Yadav",
+    department: CFG.DOCTOR_DEPT || "Surgery", timing: "", fees: null }];
+}
+function chatDoctorLines(lang, only) {
+  const T = {
+    hi: { timing: "समय", fees: "फ़ीस", noTiming: "समय जल्द अपडेट होगा",
+      noFees: "फ़ीस जल्द अपडेट होगी" },
+    roman: { timing: "Samay", fees: "Fees", noTiming: "samay jald update hoga",
+      noFees: "fees jald update hogi" },
+    en: { timing: "Timing", fees: "Fees", noTiming: "timing will be updated soon",
+      noFees: "fees will be updated soon" }
+  }[lang];
+  return (only || chatRealDoctors()).map((d) => {
+    const bits = [d.name + (d.department ? " (" + d.department + ")" : "")];
+    bits.push(T.timing + ": " + (d.timing ? d.timing : T.noTiming));
+    bits.push(T.fees + ": " + (d.fees != null && d.fees !== "" ? money(d.fees) : T.noFees));
+    return "• " + bits.join("\n  ");
+  }).join("\n");
+}
+function chatDetectLang(s) {
+  if (/[\u0900-\u097F]/.test(s)) return "hi";
+  const q = " " + s.toLowerCase() + " ";
+  const roman = [" kya ", " hai ", " kab ", " kaise ", " kitni ", " kitna ",
+    " batao ", " chahiye ", " samay ", " raasta ", " rasta ", " pata ",
+    " kahan ", " ilaaj ", " bimari ", " dard ", " bukhar ", " dawai ",
+    " dawa ", " namaste ", " dhanyavaad ", " aap ", " mujhe ", " mera ",
+    " meri ", " khula ", " milna ", " lena ", " lun ", " hoon ", " nahi ",
+    " bataiye ", " dikhao ", " jaanch ", " bakaya ", " sampark ",
+    " ka ", " ki ", " ke ", " me ", " se ", " par ", " bhi ", " bata "];
+  return roman.some((w) => q.includes(w)) ? "roman" : "en";
+}
+function chatReply(raw) {
+  const lang = chatDetectLang(raw);
+  const q = " " + String(raw).toLowerCase().replace(/[?.,!।]/g, " ") + " ";
+  const has = (...ws) => ws.some((w) => q.includes(w));
+  const p1 = chatPhone1(), p2 = chatPhone2();
+  const callBtn = { hi: "कॉल करें: ", roman: "Call karein: ", en: "Call: " }[lang];
+  const callActions = [
+    { label: callBtn + p1, href: "tel:" + p1 },
+    { label: callBtn + p2, href: "tel:" + p2 }];
+  const say = (hi, roman, en, actions) =>
+    ({ text: { hi, roman, en }[lang], actions: actions || [] });
+
+  if (has("emergency", "urgent", "ambulance", "आपातकाल", "एम्बुलेंस",
+      "गंभीर", "accident", "behosh", "बेहोश"))
+    return say(
+      "आपातकाल में ऑनलाइन जवाब का इंतज़ार न करें, तुरंत कॉल करें: " + p1 + " / " + p2 +
+        "। गंभीर हालत में नज़दीकी आपातकालीन सेवा / 108 एम्बुलेंस भी बुलाएँ।",
+      "Emergency me online jawab ka intezaar na karein, turant call karein: " + p1 + " / " + p2 +
+        ". Gambhir haalat me nazdeeki emergency seva / 108 ambulance bhi bulayein.",
+      "In an emergency, do not wait for an online reply — call immediately: " + p1 + " / " + p2 +
+        ". In a serious condition, also call the nearest emergency service / 108 ambulance.",
+      callActions);
+  if (has("instagram", "insta", " dm "))
+    return say(
+      "हमारा Instagram है @" + chatInsta() + " — वहाँ DM कर सकते हैं। अपॉइंटमेंट के लिए वेबसाइट का फ़ॉर्म सबसे तेज़ है।",
+      "Hamara Instagram hai @" + chatInsta() + " — wahan DM kar sakte hain. Appointment ke liye website ka form sabse tez hai.",
+      "Our Instagram is @" + chatInsta() + " — you can DM us there. The website form is the fastest way to book an appointment.",
+      [{ label: "Instagram @" + chatInsta(),
+         href: "https://www.instagram.com/" + chatInsta(), blank: true }]);
+  if (has("bill", "receipt", "payment", "bakaya", "बिल", "रसीद", "भुगतान", "बकाया"))
+    return say(
+      "बिल और रसीद अस्पताल के बिलिंग काउंटर से मिलती है। अपने बिल की जानकारी (कुल राशि, जमा राशि, बकाया) जानने के लिए बिल नंबर साथ रखकर कॉल करें: " + p1 + " / " + p2 + "।",
+      "Bill aur receipt hospital ke billing counter se milti hai. Apne bill ki jaankari (kul rakam, jama rakam, bakaya) jaanne ke liye bill number saath rakhkar call karein: " + p1 + " / " + p2 + ".",
+      "Bills and receipts are available at the hospital billing counter. To ask about your bill (total, paid amount, balance due), please call with your bill number ready: " + p1 + " / " + p2 + ".",
+      callActions);
+  if (has("report", " lab ", "test", "jaanch", "रिपोर्ट", "जाँच", "जांच"))
+    return say(
+      "रिपोर्ट की जानकारी के लिए कृपया कॉल करें: " + p1 + " / " + p2 +
+        "। इस वेबसाइट पर रिपोर्ट डाउनलोड नहीं होती, अस्पताल से ही मिलेगी।",
+      "Report ki jaankari ke liye kripya call karein: " + p1 + " / " + p2 +
+        ". Is website par report download nahi hoti, hospital se hi milegi.",
+      "Please call for report information: " + p1 + " / " + p2 +
+        ". Reports cannot be downloaded from this website; they are given at the hospital.",
+      callActions);
+  /* Kisi khaas doctor ka naam liya ho to sirf usi ki jaankari */
+  const named = chatRealDoctors().filter((d) =>
+    String(d.name || "").toLowerCase().split(/\s+/)
+      .some((w) => w.length > 3 && w !== "kumar" && q.includes(w)));
+  if (has("fees", "fee ", "charge", "price", "cost", "kitna paisa",
+      "फ़ीस", "फीस", "कितना पैसा", "कितने रुपये"))
+    return say(
+      "फ़ीस की जानकारी:\n" + chatDoctorLines(lang, named.length ? named : null) +
+        "\nपक्की जानकारी के लिए कॉल करें: " + p1,
+      "Fees ki jaankari:\n" + chatDoctorLines(lang, named.length ? named : null) +
+        "\nPakki jaankari ke liye call karein: " + p1,
+      "Fee information:\n" + chatDoctorLines(lang, named.length ? named : null) +
+        "\nPlease call to confirm: " + p1,
+      callActions);
+  if (has("timing", "time", "samay", "kab ", "khula", "open", "opd", "baje",
+      "समय", "कब", "खुला", "बजे"))
+    return say(
+      "डॉक्टर का समय:\n" + chatDoctorLines(lang, named.length ? named : null) +
+        "\nआने से पहले कॉल करके पक्का कर लें: " + p1,
+      "Doctor ka samay:\n" + chatDoctorLines(lang, named.length ? named : null) +
+        "\nAane se pehle call karke pakka kar lein: " + p1,
+      "Doctor timings:\n" + chatDoctorLines(lang, named.length ? named : null) +
+        "\nPlease call before coming to confirm: " + p1,
+      callActions);
+  if (has("appointment", "book", "token", "अपॉइंटमेंट", "बुक", "टोकन"))
+    return say(
+      "अपॉइंटमेंट ऐसे लें:\n1. नीचे वाले बटन से फ़ॉर्म खोलें\n2. नाम, मोबाइल नंबर और तारीख़ भरें\n3. भेजने पर टोकन नंबर मिलेगा\nअस्पताल से कॉल करके समय पक्का किया जाएगा। चाहें तो कॉल करके भी अपॉइंटमेंट ले सकते हैं: " + p1,
+      "Appointment aise lein:\n1. Neeche wale button se form kholein\n2. Naam, mobile number aur tareekh bharein\n3. Bhejne par token number milega\nHospital se call karke samay pakka kiya jayega. Chaahein to call karke bhi appointment le sakte hain: " + p1,
+      "To book an appointment:\n1. Open the form with the button below\n2. Fill in your name, mobile number and date\n3. You will get a token number on submitting\nThe hospital will call to confirm the time. You can also book by calling: " + p1,
+      [{ label: { hi: "अपॉइंटमेंट फ़ॉर्म खोलें", roman: "Appointment form kholein",
+                   en: "Open appointment form" }[lang], href: "#appointment", goto: true },
+       { label: callBtn + p1, href: "tel:" + p1 }]);
+  if (has("pata", "address", "raasta", "rasta", "kahan", "location", "map",
+      "direction", "route", "reach", "where", "पता", "रास्ता", "कहाँ", "कहां"))
+    return say(
+      "Anvi Hospital & Surgical Centre, Barabanki। रास्ता देखने के लिए नीचे Google Maps वाला बटन दबाएँ। पहुँचने में दिक्कत हो तो कॉल करें: " + p1,
+      "Anvi Hospital & Surgical Centre, Barabanki. Raasta dekhne ke liye neeche Google Maps wala button dabayein. Pahunchne me dikkat ho to call karein: " + p1,
+      "Anvi Hospital & Surgical Centre, Barabanki. Tap the Google Maps button below for directions. If you have trouble reaching us, call: " + p1,
+      [{ label: { hi: "📍 Google Maps पर रास्ता देखें", roman: "📍 Google Maps par raasta dekho",
+                   en: "📍 Get directions on Google Maps" }[lang], href: CHAT_MAPS, blank: true },
+       { label: callBtn + p1, href: "tel:" + p1 }]);
+  if (has("number", "phone", "call", "sampark", "contact", "नंबर", "कॉल", "संपर्क"))
+    return say(
+      "हमसे संपर्क करें:\n• कॉल: " + p1 + "\n• कॉल: " + p2 +
+        "\n• Instagram: @" + chatInsta(),
+      "Hamse sampark karein:\n• Call: " + p1 + "\n• Call: " + p2 +
+        "\n• Instagram: @" + chatInsta(),
+      "Contact us:\n• Call: " + p1 + "\n• Call: " + p2 +
+        "\n• Instagram: @" + chatInsta(),
+      callActions);
+  if (named.length || has("doctor", "डॉक्टर", "department", "vibhag",
+      "विभाग", "surgery", "ilaaj", "इलाज"))
+    return say(
+      "हमारे डॉक्टर:\n" + chatDoctorLines(lang, named.length ? named : null) +
+        "\nअपॉइंटमेंट के लिए फ़ॉर्म भरें या कॉल करें: " + p1,
+      "Hamare doctors:\n" + chatDoctorLines(lang, named.length ? named : null) +
+        "\nAppointment ke liye form bharein ya call karein: " + p1,
+      "Our doctors:\n" + chatDoctorLines(lang, named.length ? named : null) +
+        "\nFill the form or call to book an appointment: " + p1,
+      [{ label: { hi: "अपॉइंटमेंट फ़ॉर्म खोलें", roman: "Appointment form kholein",
+                   en: "Open appointment form" }[lang], href: "#appointment", goto: true },
+       { label: callBtn + p1, href: "tel:" + p1 }]);
+  if (has("dawai", "dawa", "dosage", "dard", "bukhar", "bimari",
+      "दवाई", "दर्द", "बुखार", "बीमारी"))
+    return say(
+      "बीमारी और दवाई की सलाह मैं नहीं दे सकता — यह डॉक्टर ही जाँच करके बता सकते हैं। अपॉइंटमेंट लें या कॉल करें: " + p1 +
+        "। हालत गंभीर हो तो तुरंत कॉल करें।",
+      "Bimari aur dawai ki salah main nahi de sakta — ye doctor hi jaanch karke bata sakte hain. Appointment lein ya call karein: " + p1 +
+        ". Haalat gambhir ho to turant call karein.",
+      "I cannot advise on illness or medicine — only a doctor can do that after examining you. Please book an appointment or call: " + p1 +
+        ". If the condition is serious, call immediately.",
+      callActions);
+  if (has("namaste", "hello", " hi ", "hey", "नमस्ते", "हेलो"))
+    return say(
+      "नमस्ते! डॉक्टर का समय, फ़ीस, अपॉइंटमेंट या रास्ते के बारे में पूछिए, या नीचे वाले बटन दबाइए।",
+      "Namaste! Doctor ka samay, fees, appointment ya raaste ke baare me poochhiye, ya neeche wale button dabaiye.",
+      "Hello! Ask me about doctor timings, fees, appointments or directions, or tap a button below.");
+  if (has("dhanyavaad", "thanks", "thank", "shukriya", "धन्यवाद", "शुक्रिया"))
+    return say(
+      "धन्यवाद! आपकी सेहत, हमारी ज़िम्मेदारी। ज़रूरत पड़े तो कॉल करें: " + p1,
+      "Dhanyavaad! Aapki sehat, hamari zimmedari. Zaroorat pade to call karein: " + p1,
+      "Thank you! Your health, our responsibility. Call us if you need anything: " + p1,
+      callActions);
+  return say(
+    "यह जानकारी मेरे पास नहीं है, गलत जानकारी नहीं दूँगा। कृपया अस्पताल में कॉल करके पूछ लें: " + p1 + " / " + p2 +
+      "। मैं डॉक्टर का समय, फ़ीस, अपॉइंटमेंट और रास्ता बता सकता हूँ।",
+    "Ye jaankari mere paas nahi hai, galat jaankari nahi dunga. Kripya hospital me call karke poochh lein: " + p1 + " / " + p2 +
+      ". Main doctor ka samay, fees, appointment aur raasta bata sakta hoon.",
+    "I do not have that information, and I will not guess. Please call the hospital and ask: " + p1 + " / " + p2 +
+      ". I can help with doctor timings, fees, appointments and directions.",
+    callActions);
+}
+
+function chatAddMsg(text, who, actions) {
+  const box = chatEls.msgs;
+  const row = document.createElement("div");
+  row.className = "chat-row " + who;
+  const bubble = document.createElement("div");
+  bubble.className = "chat-bubble";
+  bubble.innerHTML = esc(text).replace(/\n/g, "<br>");
+  if (actions && actions.length) {
+    const wrap = document.createElement("div");
+    wrap.className = "chat-actions";
+    actions.forEach((a) => {
+      const link = document.createElement("a");
+      link.className = "chat-action-btn";
+      link.textContent = a.label;
+      link.href = a.href;
+      if (a.blank) { link.target = "_blank"; link.rel = "noopener"; }
+      if (a.goto) link.addEventListener("click", () => chatToggle(false));
+      wrap.appendChild(link);
+    });
+    bubble.appendChild(wrap);
+  }
+  row.appendChild(bubble);
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+function chatAsk(text) {
+  const clean = String(text || "").trim();
+  if (!clean) return;
+  chatAddMsg(clean, "user");
+  const reply = chatReply(clean);
+  setTimeout(() => chatAddMsg(reply.text, "bot", reply.actions), 250);
+}
+function chatToggle(open) {
+  if (!chatEls) return;
+  const showIt = open == null ? chatEls.win.classList.contains("hidden") : open;
+  chatEls.win.classList.toggle("hidden", !showIt);
+  chatEls.fab.setAttribute("aria-expanded", showIt ? "true" : "false");
+  if (showIt) {
+    if (!chatOpened) {
+      chatOpened = true;
+      chatAddMsg(CHAT_UI[LANG].welcome, "bot");
+    }
+    setTimeout(() => chatEls.input.focus(), 60);
+  }
+}
+/* Website ki bhasha badle to chat ka header/button bhi badal jayein;
+   purane message jis bhasha me the, usi me rahenge. */
+function updateChatLang() {
+  if (!chatEls) return;
+  const ui = CHAT_UI[LANG];
+  chatEls.name.textContent = ui.name;
+  chatEls.sub.textContent = ui.sub;
+  chatEls.input.placeholder = ui.placeholder;
+  chatEls.send.textContent = ui.send;
+  chatEls.close.setAttribute("aria-label", ui.close);
+  chatEls.fab.setAttribute("aria-label", ui.open);
+  chatEls.quick.innerHTML = "";
+  ui.quick.forEach((label) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chat-quick-btn";
+    b.textContent = label;
+    b.addEventListener("click", () => chatAsk(label));
+    chatEls.quick.appendChild(b);
+  });
+}
+function initChat() {
+  const root = document.createElement("div");
+  root.id = "anviChat";
+  root.setAttribute("data-no-i18n", "");
+  root.innerHTML = `
+    <button type="button" id="chatFab" class="chat-fab" aria-haspopup="dialog" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+      </svg>
+    </button>
+    <section id="chatWin" class="chat-win hidden" role="dialog" aria-modal="false">
+      <header class="chat-head">
+        <img src="logo.svg" alt="" width="40" height="40">
+        <div class="chat-head-text">
+          <strong id="chatName"></strong>
+          <span id="chatSub"></span>
+        </div>
+        <button type="button" id="chatClose" class="chat-close" aria-label="">✕</button>
+      </header>
+      <div id="chatMsgs" class="chat-msgs" aria-live="polite"></div>
+      <div id="chatQuick" class="chat-quick"></div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" autocomplete="off" maxlength="300">
+        <button type="submit" id="chatSend" class="chat-send"></button>
+      </form>
+    </section>`;
+  document.body.appendChild(root);
+  chatEls = { fab: $("#chatFab", root), win: $("#chatWin", root),
+    name: $("#chatName", root), sub: $("#chatSub", root),
+    close: $("#chatClose", root), msgs: $("#chatMsgs", root),
+    quick: $("#chatQuick", root), form: $("#chatForm", root),
+    input: $("#chatInput", root), send: $("#chatSend", root) };
+  chatEls.fab.addEventListener("click", () => chatToggle());
+  chatEls.close.addEventListener("click", () => chatToggle(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !chatEls.win.classList.contains("hidden")) chatToggle(false);
+  });
+  chatEls.form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    chatAsk(chatEls.input.value);
+    chatEls.input.value = "";
+  });
+  updateChatLang();
+}
+
 /* ---------- Start ---------- */
 async function init() {
   document.documentElement.lang = LANG;
@@ -1763,6 +2073,7 @@ async function init() {
   $("#navDashBtn").addEventListener("click", openDashboard);
   $("#navLogoutBtn").addEventListener("click", logout);
   show("publicView");
+  initChat();
   /* Doctor card aur poora page turant; database peeche se aayega */
   loadPublic();
   loadSupabase();
