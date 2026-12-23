@@ -62,6 +62,8 @@ const I18N = [
   ["Sahi 10 ank ka mobile number daalein.", "सही 10 अंक का मोबाइल नंबर डालें।", "Please enter a correct 10-digit mobile number."],
   ["Umar sahi daalein (0 se 120 saal).", "उम्र सही डालें (0 से 120 साल)।", "Please enter a correct age (0 to 120 years)."],
   ["Tareekh aaj ya aage ki chunein, purani tareekh nahi chalegi.", "तारीख़ आज या आगे की चुनें, पुरानी तारीख़ नहीं चलेगी।", "Please choose today or a future date; a past date will not work."],
+  ["Appointment sirf aaj se 90 din ke andar ki tareekh par milegi.", "अपॉइंटमेंट सिर्फ़ आज से 90 दिन के अंदर की तारीख़ पर मिलेगी।", "Appointments can be booked only for a date within 90 days from today."],
+  ["Doctor ki jaankari jald update hogi — appointment ke liye call karein.", "डॉक्टर की जानकारी जल्द अपडेट होगी — अपॉइंटमेंट के लिए कॉल करें।", "Doctor information will be updated soon — please call to book an appointment."],
   ["Call Karein", "कॉल करें", "Call Now"],
   ["DEMO mode: Supabase config abhi nahi dala hai, isliye data isi browser me rahega.", "डेमो मोड: Supabase कॉन्फ़िग अभी नहीं डाला है, इसलिए डेटा इसी ब्राउज़र में रहेगा।", "DEMO mode: Supabase config is not added yet, so data will stay in this browser."],
   ["Asal live ke liye", "असली लाइव के लिए", "For the real live site, add the Supabase URL and anon key in"],
@@ -76,7 +78,7 @@ const I18N = [
   ["2 Number", "2 नंबर", "2 Numbers"],
   ["Sampark ke liye", "संपर्क के लिए", "For contact"],
   ["Hamare Doctors", "हमारे डॉक्टर", "Our Doctors"],
-  ["Timing aur fees asal jaankari milte hi update hongi.", "समय और फ़ीस असली जानकारी मिलते ही अपडेट होंगी।", "Timings and fees will be updated as soon as the real details are available."],
+  ["Doctor ka samay aur fees neeche diye hain. Aane se pehle call karke pakka kar lein.", "डॉक्टर का समय और फ़ीस नीचे दिए हैं। आने से पहले कॉल करके पक्का कर लें।", "Doctor timings and fees are given below. Please call to confirm before coming."],
   ["OPD Timing jald update hogi", "OPD का समय जल्द अपडेट होगा", "OPD timing will be updated soon"],
   ["Fees jald update hogi — jaankari ke liye call karein", "फ़ीस जल्द अपडेट होगी — जानकारी के लिए कॉल करें", "Fees will be updated soon — please call for details"],
   ["OPD Timing:", "OPD का समय:", "OPD Timing:"],
@@ -100,7 +102,7 @@ const I18N = [
   ["Turant madad chahiye to online form ka intezaar na karein, seedha call karein.", "तुरंत मदद चाहिए तो ऑनलाइन फ़ॉर्म का इंतज़ार न करें, सीधा कॉल करें।", "If you need urgent help, do not wait for the online form — call directly."],
   ["Gambhir haalat me nazdeeki emergency seva / 108 ambulance bhi bulayein.", "गंभीर हालत में नज़दीकी आपातकालीन सेवा / 108 एम्बुलेंस भी बुलाएँ।", "In a serious condition, also call the nearest emergency service / 108 ambulance."],
   ["appointment ke liye DM karein", "अपॉइंटमेंट के लिए DM करें", "DM for an appointment"],
-  ["Hospital tak pahunchne ke liye upar wale Maps button par click karein. OPD timing jald yahan jodi jayegi.", "अस्पताल तक पहुँचने के लिए ऊपर वाले Maps बटन पर क्लिक करें। OPD का समय जल्द यहाँ जोड़ा जाएगा।", "Click the Maps button above for directions to the hospital. OPD timings will be added here soon."],
+  ["Hospital tak pahunchne ke liye upar wale Maps button par click karein. Doctor ka samay upar Doctors hisse me diya hai — aane se pehle call karke pakka kar lein.", "अस्पताल तक पहुँचने के लिए ऊपर वाले Maps बटन पर क्लिक करें। डॉक्टर का समय ऊपर डॉक्टर हिस्से में दिया है — आने से पहले कॉल करके पक्का कर लें।", "Click the Maps button above for directions to the hospital. Doctor timings are given in the Doctors section above — please call to confirm before coming."],
   ["Sirf hospital staff ke liye. Login Supabase Auth se hota hai, password server par check hota hai.", "सिर्फ़ अस्पताल स्टाफ के लिए। लॉगिन Supabase Auth से होता है, पासवर्ड सर्वर पर जाँचा जाता है।", "For hospital staff only. Login uses Supabase Auth; the password is checked on the server."],
   ["1. Apna role chunein", "1. अपना रोल चुनें", "1. Choose your role"],
   ["2. Fir apni email aur password daalein. Har role ko sirf uske kaam ke page dikhenge.", "2. फिर अपनी ईमेल और पासवर्ड डालें। हर रोल को सिर्फ़ उसके काम के पेज दिखेंगे।", "2. Then enter your email and password. Each role sees only its own pages."],
@@ -589,7 +591,8 @@ function publicDoctors() {
 }
 function renderPublic() {
   const pubDocs = publicDoctors();
-  $("#doctorGrid").innerHTML = pubDocs.map((doc) => `
+  /* Koi asal doctor na dikhe to khaali jagah nahi — call ka raasta dikhao */
+  $("#doctorGrid").innerHTML = pubDocs.length ? pubDocs.map((doc) => `
     <article class="card doctor-card">
       <span class="chip">${esc(doc.department)}</span>
       ${doc.is_demo ? '<span class="chip demo">DEMO</span>' : ""}
@@ -601,17 +604,25 @@ function renderPublic() {
         <p class="muted">${doc.fees != null ? "Fees: " + money(doc.fees) : "Fees jald update hogi — jaankari ke liye call karein"}</p>
       </div>
       <p style="margin-top:12px"><a class="btn btn-primary btn-small" href="#appointment" data-book-doc="${esc(doc.id)}" data-book-dept="${esc(doc.department)}">Appointment Book Karo</a></p>
-    </article>`).join("");
+    </article>`).join("")
+    : `<article class="card doctor-card"><p class="muted">Doctor ki jaankari jald update hogi — appointment ke liye call karein.</p>
+       <p style="margin-top:12px"><a class="btn btn-call btn-small" href="tel:${esc(CFG.PHONE_1 || "8840466534")}">Call: ${esc(CFG.PHONE_1 || "8840466534")}</a></p></article>`;
   const deptSel = $("#deptSelect"), docSel = $("#doctorSelect");
   const prevDept = deptSel.value, prevDoc = docSel.value;
-  deptSel.innerHTML = departments.map((d) => `<option>${esc(d)}</option>`).join("");
+  /* Doctor ka department dropdown me hamesha ho (jaise MD), warna
+     card se booking par galat department chala jayega */
+  const allDepts = departments.slice();
+  pubDocs.forEach((d) => {
+    if (d.department && !allDepts.includes(d.department)) allDepts.push(d.department);
+  });
+  deptSel.innerHTML = allDepts.map((d) => `<option>${esc(d)}</option>`).join("");
   docSel.innerHTML = '<option value="">Koi bhi / baad me tay hoga</option>' +
     pubDocs.map((doc) => `<option value="${esc(doc.id)}">${esc(doc.name)} (${esc(doc.department)})</option>`).join("");
-  if (prevDept && departments.includes(prevDept)) deptSel.value = prevDept;
+  if (prevDept && allDepts.includes(prevDept)) deptSel.value = prevDept;
   if (prevDoc && pubDocs.some((d) => String(d.id) === prevDoc)) docSel.value = prevDoc;
   document.querySelectorAll("[data-book-doc]").forEach((a) =>
     a.addEventListener("click", () => {
-      if (departments.includes(a.dataset.bookDept)) deptSel.value = a.dataset.bookDept;
+      if (allDepts.includes(a.dataset.bookDept)) deptSel.value = a.dataset.bookDept;
       if (pubDocs.some((d) => String(d.id) === a.dataset.bookDoc))
         docSel.value = a.dataset.bookDoc;
     }));
@@ -653,16 +664,21 @@ async function submitAppointment(ev) {
     return;
   }
   const ageVal = f.get("age") ? Number(f.get("age")) : null;
-  if (ageVal != null && (!isFinite(ageVal) || ageVal < 0 || ageVal > 120)) {
+  if (ageVal != null && (!isFinite(ageVal) || !Number.isInteger(ageVal) ||
+      ageVal < 0 || ageVal > 120)) {
     msg.className = "form-msg err";
     msg.textContent = "Umar sahi daalein (0 se 120 saal).";
     return;
   }
   const maxDate = new Date(); maxDate.setDate(maxDate.getDate() + 90);
-  if (String(f.get("preferred_date") || "") < todayStr() ||
-      String(f.get("preferred_date") || "") > localDateStr(maxDate)) {
+  if (String(f.get("preferred_date") || "") < todayStr()) {
     msg.className = "form-msg err";
     msg.textContent = "Tareekh aaj ya aage ki chunein, purani tareekh nahi chalegi.";
+    return;
+  }
+  if (String(f.get("preferred_date") || "") > localDateStr(maxDate)) {
+    msg.className = "form-msg err";
+    msg.textContent = "Appointment sirf aaj se 90 din ke andar ki tareekh par milegi.";
     return;
   }
   if (!f.get("consent")) {
@@ -670,11 +686,14 @@ async function submitAppointment(ev) {
     msg.textContent = "Pehle privacy sahmati (consent) par tick karein.";
     return;
   }
+  const chosenDoc = publicDoctors().find(
+    (d) => String(d.id) === String(f.get("doctor_id") || ""));
   const payload = {
     patient_name: String(f.get("patient_name") || "").trim(),
     age: f.get("age") ? Number(f.get("age")) : null,
     phone: phoneDigits,
-    department: String(f.get("department") || "General"),
+    department: (chosenDoc && chosenDoc.department) ||
+      String(f.get("department") || "General"),
     doctor_id: isUuid(f.get("doctor_id")) ? String(f.get("doctor_id")) : null,
     preferred_date: String(f.get("preferred_date") || todayStr()),
     preferred_time: String(f.get("preferred_time") || ""),
@@ -691,7 +710,17 @@ async function submitAppointment(ev) {
     return;
   }
   if (sb) {
-    const { error } = await sb.from("appointments").insert(payload);
+    /* Token database me unique hai — takraav ho to naya token banakar
+       dobara koshish, taaki mareez ki booking bina wajah na ruke */
+    let error = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      ({ error } = await sb.from("appointments").insert(payload));
+      if (!error) break;
+      const dup = error.code === "23505" ||
+        /duplicate|unique/i.test(String(error.message || ""));
+      if (!dup) break;
+      payload.token_no = makeToken();
+    }
     if (error) {
       msg.className = "form-msg err";
       msg.textContent = "Booking save nahi hui. Kripya call karein: " + CFG.PHONE_1;
@@ -2107,6 +2136,18 @@ function chatReply(raw) {
       "Contact us:\n• Call: " + p1 + "\n• Call: " + p2 +
         "\n• Instagram: @" + chatInsta(),
       callActions);
+  /* Dawai/dosage ki salah kabhi nahi — doctor ka naam saath ho tab bhi
+     pehle ye jawab, doctor list nahi */
+  if (has("dawai", "dawa", "dosage", "dose", "tablet", "goli", "injection",
+      "दवाई", "दवा", "गोली", "इंजेक्शन"))
+    return say(
+      "बीमारी और दवाई की सलाह मैं नहीं दे सकता — यह डॉक्टर ही जाँच करके बता सकते हैं। अपॉइंटमेंट लें या कॉल करें: " + p1 +
+        "। हालत गंभीर हो तो तुरंत कॉल करें।",
+      "Bimari aur dawai ki salah main nahi de sakta — ye doctor hi jaanch karke bata sakte hain. Appointment lein ya call karein: " + p1 +
+        ". Haalat gambhir ho to turant call karein.",
+      "I cannot advise on illness or medicine — only a doctor can do that after examining you. Please book an appointment or call: " + p1 +
+        ". If the condition is serious, call immediately.",
+      callActions);
   if (named.length || has("doctor", "डॉक्टर", "department", "vibhag",
       "विभाग", "surgery", "ilaaj", "इलाज"))
     return say(
@@ -2324,6 +2365,12 @@ async function init() {
   registerServiceWorker();
   startAutoRefresh();
   $("#apptForm").addEventListener("submit", submitAppointment);
+  /* Doctor chunte hi department usi doctor ka ho jaye — galat
+     department ke saath booking na jaye */
+  $("#doctorSelect").addEventListener("change", (e) => {
+    const doc = publicDoctors().find((d) => String(d.id) === e.target.value);
+    if (doc && doc.department) $("#deptSelect").value = doc.department;
+  });
   $("#loginForm").addEventListener("submit", submitLogin);
   $("#navLoginBtn").addEventListener("click", () => show("loginView"));
   $("#backHomeBtn").addEventListener("click", () => show("publicView"));
