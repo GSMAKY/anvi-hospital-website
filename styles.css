@@ -244,3 +244,20 @@ tr.bill-cancelled{opacity:.55}
   .chat-win{right:12px;bottom:82px}
 }
 @media print{#anviChat{display:none!important}}
+
+/* Advance sudhaar 23 Dec 2026: accessibility + mobile action bar */
+.skip-link{position:absolute;left:-9999px;top:0;background:var(--blue-dark);color:#fff;padding:10px 16px;z-index:100;border-radius:0 0 10px 0;font-weight:700}
+.skip-link:focus{left:0}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.mobile-action-bar{display:none}
+@media(max-width:640px){
+  .mobile-action-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;box-shadow:0 -4px 18px #17242e2e}
+  .mobile-action-bar a{flex:1;text-align:center;padding:15px 8px;font-weight:800;text-decoration:none;font-size:1.02rem}
+  .mab-call{background:var(--green);color:#fff}
+  .mab-appt{background:var(--blue);color:#fff}
+  body{padding-bottom:54px}
+  .chat-fab{bottom:68px}
+  .chat-win{bottom:136px}
+}
+@media print{.mobile-action-bar,.skip-link{display:none!important}}

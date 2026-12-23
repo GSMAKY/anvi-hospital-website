@@ -14,18 +14,25 @@
 <meta property="og:description" content="Book an online appointment. Dr. Pawan Kumar Yadav (Surgery). Emergency: 8840466534 / 8081495393.">
 <meta property="og:url" content="https://anvi-hospital-website.vercel.app/">
 <meta property="og:locale" content="en_IN">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://anvi-hospital-website.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Anvi Hospital & Surgical Centre, Barabanki">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://anvi-hospital-website.vercel.app/og-image.png">
 <meta name="twitter:title" content="Anvi Hospital & Surgical Centre, Barabanki">
 <meta name="twitter:description" content="Online appointment, doctors, emergency contact: 8840466534 / 8081495393.">
 <meta name="theme-color" content="#0b5fa5">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":["MedicalOrganization","Hospital"],"name":"Anvi Hospital & Surgical Centre","url":"https://anvi-hospital-website.vercel.app/","telephone":["+91-8840466534","+91-8081495393"],"address":{"@type":"PostalAddress","addressLocality":"Barabanki","addressRegion":"Uttar Pradesh","addressCountry":"IN"},"sameAs":["https://www.instagram.com/anvi__hospital"],"hasMap":"https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7","medicalSpecialty":"Surgical","employee":{"@type":"Physician","name":"Dr. Pawan Kumar Yadav","medicalSpecialty":"Surgical"}}
 </script>
+<link rel="preconnect" href="https://jwldurjcnaqgbakedgpz.supabase.co" crossorigin>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="logo.svg">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261223-advance1">
 </head>
 <body>
+<a class="skip-link" href="#doctors">Skip to doctors</a>
 
 <header class="topbar">
   <div class="wrap topbar-in">
@@ -107,7 +114,7 @@
           <input name="age" type="number" min="0" max="120" inputmode="numeric" placeholder="Saal">
         </label>
         <label>Mobile number *
-          <input name="phone" required minlength="10" inputmode="tel" autocomplete="tel" placeholder="10 ank ka number">
+          <input name="phone" required minlength="10" maxlength="13" inputmode="tel" autocomplete="tel" placeholder="10 ank ka number">
         </label>
       </div>
       <div class="form-row">
@@ -164,6 +171,10 @@
       <p class="muted">Hospital tak pahunchne ke liye upar wale Maps button par click karein. OPD timing jald yahan jodi jayegi.</p>
     </div>
   </section>
+  <div class="mobile-action-bar" aria-label="Quick actions">
+    <a class="mab-call" href="tel:8840466534">Call Karein</a>
+    <a class="mab-appt" href="#appointment">Appointment</a>
+  </div>
 </main>
 
 <!-- ============ STAFF LOGIN ============ -->
@@ -227,7 +238,7 @@
 
 <!-- Supabase library app.js peeche se load karta hai, taaki CDN slow
      ho to bhi page aur bhasha turant chale, load par na atke. -->
-<script defer src="config.js"></script>
-<script defer src="app.js"></script>
+<script defer src="config.js?v=20261223-advance1"></script>
+<script defer src="app.js?v=20261223-advance1"></script>
 </body>
 </html>

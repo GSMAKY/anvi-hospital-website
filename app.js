@@ -40,7 +40,9 @@ const $ = (s, r) => (r || document).querySelector(s);
 const esc = (v) => String(v == null ? "" : v)
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-const todayStr = () => new Date().toISOString().slice(0, 10);
+const todayStr = () => { const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+    "-" + String(d.getDate()).padStart(2, "0"); };
 const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 
 /* ---------- Hindi / English language ---------- */
@@ -49,6 +51,11 @@ try { LANG = localStorage.getItem("anvi_lang") === "en" ? "en" : "hi"; } catch (
 /* [asal text, Hindi (Devanagari), English] — doctor ke naam, number aur
    hospital ka naam jaan-boojh kar nahi badle gaye hain. */
 const I18N = [
+  ["Skip to doctors", "डॉक्टरों पर जाएँ", "Skip to doctors"],
+  ["Sahi 10 ank ka mobile number daalein.", "सही 10 अंक का मोबाइल नंबर डालें।", "Please enter a correct 10-digit mobile number."],
+  ["Umar sahi daalein (0 se 120 saal).", "उम्र सही डालें (0 से 120 साल)।", "Please enter a correct age (0 to 120 years)."],
+  ["Tareekh aaj ya aage ki chunein, purani tareekh nahi chalegi.", "तारीख़ आज या आगे की चुनें, पुरानी तारीख़ नहीं चलेगी।", "Please choose today or a future date; a past date will not work."],
+  ["Call Karein", "कॉल करें", "Call Now"],
   ["DEMO mode: Supabase config abhi nahi dala hai, isliye data isi browser me rahega.", "डेमो मोड: Supabase कॉन्फ़िग अभी नहीं डाला है, इसलिए डेटा इसी ब्राउज़र में रहेगा।", "DEMO mode: Supabase config is not added yet, so data will stay in this browser."],
   ["Asal live ke liye", "असली लाइव के लिए", "For the real live site, add the Supabase URL and anon key in"],
   ["me Supabase URL aur anon key daalo (README dekho).", "में Supabase URL और anon key डालो (README देखें)।", "(see README)."],
@@ -561,8 +568,14 @@ function show(view) {
 }
 
 /* ---------- Public data ---------- */
+function publicDoctors() {
+  /* DEMO doctor database me rahenge (admin me dikhenge), lekin mareez ko
+     public page par nahi dikhne chahiye. */
+  return doctors.filter((d) => d && !d.is_demo && !/^demo/i.test(String(d.name || "")));
+}
 function renderPublic() {
-  $("#doctorGrid").innerHTML = doctors.map((doc) => `
+  const pubDocs = publicDoctors();
+  $("#doctorGrid").innerHTML = pubDocs.map((doc) => `
     <article class="card doctor-card">
       <span class="chip">${esc(doc.department)}</span>
       ${doc.is_demo ? '<span class="chip demo">DEMO</span>' : ""}
@@ -573,15 +586,21 @@ function renderPublic() {
         <p class="muted">${doc.timing ? "OPD Timing: " + esc(doc.timing) : "OPD Timing jald update hogi"}</p>
         <p class="muted">${doc.fees != null ? "Fees: " + money(doc.fees) : "Fees jald update hogi — jaankari ke liye call karein"}</p>
       </div>
-      <p style="margin-top:12px"><a class="btn btn-primary btn-small" href="#appointment">Appointment Book Karo</a></p>
+      <p style="margin-top:12px"><a class="btn btn-primary btn-small" href="#appointment" data-book-doc="${esc(doc.id)}" data-book-dept="${esc(doc.department)}">Appointment Book Karo</a></p>
     </article>`).join("");
   const deptSel = $("#deptSelect"), docSel = $("#doctorSelect");
   const prevDept = deptSel.value, prevDoc = docSel.value;
   deptSel.innerHTML = departments.map((d) => `<option>${esc(d)}</option>`).join("");
   docSel.innerHTML = '<option value="">Koi bhi / baad me tay hoga</option>' +
-    doctors.map((doc) => `<option value="${esc(doc.id)}">${esc(doc.name)} (${esc(doc.department)})</option>`).join("");
+    pubDocs.map((doc) => `<option value="${esc(doc.id)}">${esc(doc.name)} (${esc(doc.department)})</option>`).join("");
   if (prevDept && departments.includes(prevDept)) deptSel.value = prevDept;
-  if (prevDoc && doctors.some((d) => String(d.id) === prevDoc)) docSel.value = prevDoc;
+  if (prevDoc && pubDocs.some((d) => String(d.id) === prevDoc)) docSel.value = prevDoc;
+  document.querySelectorAll("[data-book-doc]").forEach((a) =>
+    a.addEventListener("click", () => {
+      if (departments.includes(a.dataset.bookDept)) deptSel.value = a.dataset.bookDept;
+      if (pubDocs.some((d) => String(d.id) === a.dataset.bookDoc))
+        docSel.value = a.dataset.bookDoc;
+    }));
 }
 async function loadPublic() {
   /* Pehle turant dikhao (fallback doctors), fir database se asal list lao.
@@ -610,6 +629,26 @@ async function submitAppointment(ev) {
   ev.preventDefault();
   const f = new FormData(ev.target);
   const msg = $("#apptMsg");
+  const submitBtn = ev.target.querySelector('button[type="submit"]');
+  if (submitBtn && submitBtn.disabled) return;
+  const phoneDigits = String(f.get("phone") || "").replace(/\D/g, "")
+    .replace(/^91(?=\d{10}$)/, "");
+  if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+    msg.className = "form-msg err";
+    msg.textContent = "Sahi 10 ank ka mobile number daalein.";
+    return;
+  }
+  const ageVal = f.get("age") ? Number(f.get("age")) : null;
+  if (ageVal != null && (!isFinite(ageVal) || ageVal < 0 || ageVal > 120)) {
+    msg.className = "form-msg err";
+    msg.textContent = "Umar sahi daalein (0 se 120 saal).";
+    return;
+  }
+  if (String(f.get("preferred_date") || "") < todayStr()) {
+    msg.className = "form-msg err";
+    msg.textContent = "Tareekh aaj ya aage ki chunein, purani tareekh nahi chalegi.";
+    return;
+  }
   if (!f.get("consent")) {
     msg.className = "form-msg err";
     msg.textContent = "Pehle privacy sahmati (consent) par tick karein.";
@@ -618,7 +657,7 @@ async function submitAppointment(ev) {
   const payload = {
     patient_name: String(f.get("patient_name") || "").trim(),
     age: f.get("age") ? Number(f.get("age")) : null,
-    phone: String(f.get("phone") || "").trim(),
+    phone: phoneDigits,
     department: String(f.get("department") || "General"),
     doctor_id: f.get("doctor_id") || null,
     preferred_date: String(f.get("preferred_date") || todayStr()),
@@ -627,10 +666,12 @@ async function submitAppointment(ev) {
     source: "website", status: "pending", token_no: makeToken()
   };
   msg.className = "form-msg"; msg.textContent = "Bhej rahe hain...";
+  if (submitBtn) submitBtn.disabled = true;
   if (CONFIGURED && !sb) await sbReady;
   if (CONFIGURED && !sb) {
     msg.className = "form-msg err";
     msg.textContent = "Booking save nahi hui. Kripya call karein: " + CFG.PHONE_1;
+    if (submitBtn) submitBtn.disabled = false;
     return;
   }
   if (sb) {
@@ -638,7 +679,9 @@ async function submitAppointment(ev) {
     if (error) {
       msg.className = "form-msg err";
       msg.textContent = "Booking save nahi hui. Kripya call karein: " + CFG.PHONE_1;
-      console.error(error); return;
+      console.error(error);
+      if (submitBtn) submitBtn.disabled = false;
+      return;
     }
   } else {
     const list = JSON.parse(localStorage.getItem("anvi_demo_appts") || "[]");
@@ -650,6 +693,7 @@ async function submitAppointment(ev) {
     ". Hospital se call karke samay pakka kiya jayega.";
   ev.target.reset();
   $("[name=preferred_date]", ev.target).value = todayStr();
+  if (submitBtn) submitBtn.disabled = false;
 }
 
 /* ---------- Login / session ---------- */
@@ -1677,7 +1721,7 @@ document.addEventListener("submit", async (ev) => {
     const upd = {
       full_name: String(f.get("full_name")).trim(),
       role: String(f.get("role")),
-      phone: String(f.get("phone") || "").trim(),
+      phone: phoneDigits,
       is_active: f.get("is_active") === "true"
     };
     const em = String(f.get("email") || "").trim();
