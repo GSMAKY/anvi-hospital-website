@@ -402,6 +402,34 @@ const I18N = [
   ["Kam stock seema", "कम स्टॉक सीमा", "Low stock limit"],
   ["Unit, jaise strip / bottle", "इकाई, जैसे स्ट्रिप / बोतल", "Unit, e.g. strip / bottle"],
   ["Stock badlo", "स्टॉक बदलें", "Change stock"],
+    ["Bimari se Khoj", "बीमारी से खोज", "Search by Ailment"],
+  ["Call Back", "कॉल बैक", "Call Back"],
+  ["Emergency hai?", "आपातकाल है?", "Is it an emergency?"],
+  ["Form ka intezaar na karein, turant call karein.", "फ़ॉर्म का इंतज़ार न करें, तुरंत कॉल करें।", "Do not wait for the form, call immediately."],
+  ["Bimari / Dikkat se Doctor Khojein", "बीमारी / दिक्कत से डॉक्टर खोजें", "Find a Doctor by Ailment / Problem"],
+  ["Apni dikkat likhein, hum sambandhit department ke doctor dikhayenge. Ye sirf raasta dikhata hai, bimari ki jaanch ya dawai ki salah nahi hai — pakki jaankari ke liye doctor ko dikhayein ya call karein.", "अपनी दिक्कत लिखें, हम संबंधित विभाग के डॉक्टर दिखाएँगे। यह सिर्फ़ रास्ता दिखाता है, बीमारी की जाँच या दवाई की सलाह नहीं है — पक्की जानकारी के लिए डॉक्टर को दिखाएँ या कॉल करें।", "Write your problem and we will show doctors from the related department. This only guides you; it is not a diagnosis or medicine advice — please see a doctor or call for confirmed information."],
+  ["Aapki dikkat kya hai?", "आपकी दिक्कत क्या है?", "What is your problem?"],
+  ["Jaise: pet dard, bukhar, chot, mahila dikkat, bachche ki dikkat", "जैसे: पेट दर्द, बुख़ार, चोट, महिला दिक्कत, बच्चे की दिक्कत", "For example: stomach pain, fever, injury, women's problem, child's problem"],
+  ["Pet Dard", "पेट दर्द", "Stomach Pain"],
+  ["Bukhar", "बुख़ार", "Fever"],
+  ["Chot / Ghaav", "चोट / घाव", "Injury / Wound"],
+  ["Mahila Dikkat", "महिला दिक्कत", "Women's Problem"],
+  ["Bachche ki Dikkat", "बच्चे की दिक्कत", "Child's Problem"],
+  ["Haddi / Jod Dard", "हड्डी / जोड़ दर्द", "Bone / Joint Pain"],
+  ["Specialities — Hamari Sevaayein", "स्पेशलिटी — हमारी सेवाएँ", "Specialities — Our Services"],
+  ["Suvidhayein aur Takneek", "सुविधाएँ और तकनीक", "Facilities and Technology"],
+  ["Hospital ki suvidhaon ki jaankari. Kisi khaas suvidha ki pakki jaankari ke liye call karein.", "अस्पताल की सुविधाओं की जानकारी। किसी खास सुविधा की पक्की जानकारी के लिए कॉल करें।", "Information about hospital facilities. Please call for confirmed information about any specific facility."],
+  ["Patient Stories — Mareezon ke Anubhav", "पेशेंट स्टोरीज़ — मरीजों के अनुभव", "Patient Stories"],
+  ["Request Call Back — Hum Aapko Call Karenge", "कॉल बैक का अनुरोध — हम आपको कॉल करेंगे", "Request a Call Back — We Will Call You"],
+  ["Naam aur mobile number dein, hospital se aapko call kiya jayega. Emergency me call back ka intezaar na karein, seedha call karein.", "नाम और मोबाइल नंबर दें, अस्पताल से आपको कॉल किया जाएगा। आपातकाल में कॉल बैक का इंतज़ार न करें, सीधा कॉल करें।", "Give your name and mobile number and the hospital will call you. In an emergency, do not wait for a call back — call directly."],
+  ["Aapka naam", "आपका नाम", "Your name"],
+  ["Kis baare me call chahiye?", "किस बारे में कॉल चाहिए?", "What should we call you about?"],
+  ["Jaise: appointment, fees, report ki jaankari...", "जैसे: अपॉइंटमेंट, फ़ीस, रिपोर्ट की जानकारी...", "For example: appointment, fees, report information..."],
+  ["Main sahmat hoon ki hospital mujhe is number par call kar sake.", "मैं सहमत हूँ कि अस्पताल मुझे इस नंबर पर कॉल कर सके।", "I agree that the hospital may call me on this number."],
+  ["📞 Call Back Ke Liye Bhejo", "📞 कॉल बैक के लिए भेजें", "📞 Send Call Back Request"],
+  ["📞 Request Call Back", "📞 कॉल बैक का अनुरोध", "📞 Request Call Back"],
+  ["Get Directions — Raasta aur Sampark", "रास्ता और संपर्क", "Get Directions — Route and Contact"],
+  ["Barabanki, Uttar Pradesh", "बाराबंकी, उत्तर प्रदेश", "Barabanki, Uttar Pradesh"],
   ["Barabanki", "बाराबंकी", "Barabanki"]
 ];
 let I18N_PAIRS = [];
@@ -600,11 +628,15 @@ let editing = {}; // {bill:id, ward:id, doctor:id, appt:id, staff:id}
 let activeSection = "dashboard";
 let apptFilter = { range: "today", dept: "all" };
 let apptSearch = "", billSearch = "", dashError = "", dashUpdatedAt = null;
-let doctorQuery = "", deptsFromDb = false;
+let doctorQuery = "", deptsFromDb = false, ailmentQuery = "";
+/* Admin-editable website content (site_content table). Table na ho
+   to ye default dikhenge — jhootha number/dava kabhi nahi. */
+let siteContent = { address: "", statsNote: "", facilities: [], stories: [] };
+let contentTableReady = false;
 
 /* Role ke hisaab se kaun se page dikhein (asal rok Supabase RLS lagata hai) */
 const ROLE_SECTIONS = {
-  admin:     ["dashboard", "appointments", "doctors", "offers", "wards", "pharmacy", "billing", "staff", "admin"],
+  admin:     ["dashboard", "appointments", "doctors", "offers", "wards", "pharmacy", "billing", "staff", "content", "admin"],
   doctor:    ["dashboard", "appointments", "offers"],
   reception: ["dashboard", "appointments", "offers", "wards"],
   nurse:     ["dashboard", "appointments", "offers", "wards"],
@@ -615,7 +647,7 @@ const ROLE_LABEL = { admin:"Admin", doctor:"Doctor", reception:"Receptionist", n
 const SECTION_LABEL = {
   dashboard: "Dashboard", appointments: "Appointments", doctors: "Doctors",
   offers: "Offers (Staff)", wards: "Wards & Beds", pharmacy: "Pharmacy",
-  billing: "Billing", staff: "Staff", admin: "Admin — Sab Badlo"
+  billing: "Billing", staff: "Staff", content: "Website Content", admin: "Admin — Sab Badlo"
 };
 
 function show(view) {
@@ -709,7 +741,198 @@ function renderPublic() {
       if (pubDocs.some((d) => String(d.id) === a.dataset.bookDoc))
         docSel.value = a.dataset.bookDoc;
     }));
+  renderStatsAndContent(pubDocs, svcDepts);
 }
+
+/* ---------- Medanta-style feature: stats, khoj, suvidha, stories ----------
+   Sirf feature ka idea liya gaya hai, text/photo copy nahi. Number
+   asal data se aate hain; admin Website Content page se badal sakta hai. */
+const AILMENT_MAP = [
+  { keys: ["pet", "stomach", "appendix", "hernia", "gall", "pitta", "chot", "ghaav", "ghav", "injury", "wound", "operation", "surgery", "shailya", "phoda", "ganth"],
+    depts: ["surgery", "shailya", "general", "md"] },
+  { keys: ["bukhar", "fever", "sardi", "khansi", "cough", "kamzori", "sugar", "diabetes", "bp", "blood pressure", "thyroid"],
+    depts: ["md", "general", "medicine"] },
+  { keys: ["mahila", "garbh", "pregnan", "period", "stri", "gyne", "bachcha hone", "delivery"],
+    depts: ["mahila", "gyne", "stri"] },
+  { keys: ["bachcha", "bachche", "child", "shishu", "pedia", "baccha"],
+    depts: ["bachche", "pedia", "shishu", "general", "md"] },
+  { keys: ["haddi", "bone", "jod", "joint", "kamar", "ghutna", "ortho", "fracture"],
+    depts: ["haddi", "ortho", "surgery"] },
+  { keys: ["aankh", "eye", "daant", "dental", "kaan", "ear", "naak", "gala", "ent"],
+    depts: ["aankh", "eye", "daant", "dental", "ent", "general", "md"] },
+  { keys: ["dil", "heart", "cardio", "seene", "chest"],
+    depts: ["dil", "cardio", "md", "general"] }
+];
+function ailmentDoctors(q) {
+  const text = String(q || "").toLowerCase();
+  if (!text.trim()) return null;
+  const pubDocs = publicDoctors();
+  const direct = pubDocs.filter((d) =>
+    (String(d.name) + " " + String(d.department) + " " + String(d.qualification || ""))
+      .toLowerCase().includes(text.trim()));
+  if (direct.length) return direct;
+  const hit = AILMENT_MAP.find((m) => m.keys.some((k) => text.includes(k)));
+  if (!hit) return [];
+  return pubDocs.filter((d) =>
+    hit.depts.some((k) => String(d.department || "").toLowerCase().includes(k)));
+}
+function renderAilmentResults() {
+  const box = $("#ailmentResults");
+  if (!box) return;
+  const q = ailmentQuery.trim();
+  if (!q) { box.innerHTML = ""; return; }
+  const docs = ailmentDoctors(q);
+  if (!docs.length) {
+    box.innerHTML = `<p class="muted">${L("Is dikkat ke liye website par pakka doctor nahi mila. Kripya call karke jaankari lein — galat raasta nahi dikhayenge.",
+      "No confirmed doctor was found on the website for this problem. Please call for information — we will not show a wrong direction.")}</p>
+      <p><a class="btn btn-call btn-small" href="tel:${esc(CFG.PHONE_1 || "8840466534")}">${L("कॉल करें", "Call")}: ${esc(CFG.PHONE_1 || "8840466534")}</a></p>`;
+    return;
+  }
+  box.innerHTML = `<p class="khoj-found">${L("Sambandhit doctor:", "Related doctor(s):")}</p>` +
+    docs.map((doc) => `<div class="khoj-doc">
+      <span class="doc-avatar" aria-hidden="true">${esc(docInitials(doc.name))}</span>
+      <div class="khoj-doc-info"><strong>${esc(doc.name)}</strong>
+        <span class="chip">${esc(doc.department)}</span>
+        <span class="muted">${doc.timing ? "🕐 " + esc(doc.timing) : ""}${doc.fees != null ? " · 💰 " + money(doc.fees) : ""}</span>
+      </div>
+      <a class="btn btn-primary btn-small" href="#appointment" data-book-doc="${esc(doc.id)}" data-book-dept="${esc(doc.department)}">${L("अपॉइंटमेंट बुक करें", "Book Appointment")}</a>
+    </div>`).join("");
+  box.querySelectorAll("[data-book-doc]").forEach((a) =>
+    a.addEventListener("click", () => {
+      const deptSel = $("#deptSelect"), docSel = $("#doctorSelect");
+      if (deptSel && [...deptSel.options].some((o) => o.value === a.dataset.bookDept))
+        deptSel.value = a.dataset.bookDept;
+      if (docSel) docSel.value = a.dataset.bookDoc;
+    }));
+}
+function renderStatsAndContent(pubDocs, svcDepts) {
+  const stats = $("#statsGrid");
+  if (stats) {
+    const timings = pubDocs.map((d) => d.timing).filter(Boolean);
+    const timeText = siteContent.statsNote ||
+      (timings.length ? timings[0] : L("समय के लिए कॉल करें", "Call for timings"));
+    stats.innerHTML = [
+      [String(pubDocs.length || "—"), L("डॉक्टर", "Doctors"), "🩺"],
+      [String(svcDepts.length || "—"), L("विभाग / स्पेशलिटी", "Departments / Specialities"), "🏥"],
+      [timeText, L("OPD समय", "OPD Timing"), "🕐"],
+      ["2", L("संपर्क नंबर", "Contact Numbers"), "📞"]
+    ].map(([num, lbl, icon]) => `<div class="stat-card">
+      <span class="stat-icon" aria-hidden="true">${icon}</span>
+      <strong>${esc(num)}</strong><span>${esc(lbl)}</span></div>`).join("");
+  }
+  const fac = $("#facilityGrid");
+  if (fac) {
+    const list = (siteContent.facilities || []).filter(Boolean);
+    const shown = list.length ? list : [
+      L("ऑनलाइन अपॉइंटमेंट और टोकन सिस्टम", "Online appointment and token system"),
+      L("कॉल और Instagram DM पर संपर्क", "Contact by call and Instagram DM"),
+      L("Google Maps पर अस्पताल का रास्ता", "Hospital directions on Google Maps"),
+      L("हिंदी / English दोनों में वेबसाइट", "Website in Hindi and English")
+    ];
+    fac.innerHTML = shown.map((f, i) => `<article class="card facility-card">
+      <span class="service-icon" aria-hidden="true">${["🔬", "🛏️", "💊", "🚑", "🩻", "🧪"][i % 6]}</span>
+      <h3>${esc(f)}</h3></article>`).join("");
+  }
+  const story = $("#storyGrid");
+  if (story) {
+    const list = (siteContent.stories || []).filter((x) => x && (x.text || x.name));
+    story.innerHTML = list.length ? list.map((x) => `<article class="card story-card">
+        <span class="story-quote" aria-hidden="true">❝</span>
+        <p>${esc(x.text || "")}</p>
+        ${x.name ? `<strong>— ${esc(x.name)}</strong>` : ""}
+      </article>`).join("")
+      : `<article class="card story-card story-empty"><p class="muted">${L("मरीजों के अनुभव जल्द यहाँ आएँगे।", "Patient experiences will appear here soon.")}</p></article>`;
+  }
+  const addr = $("#hospitalAddress");
+  if (addr && siteContent.address) addr.textContent = siteContent.address;
+  renderAilmentResults();
+}
+
+/* Request Call Back: appointments table me hi save hota hai
+   (source=phone), staff ko Appointments page par dikhta hai. */
+async function submitCallback(ev) {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  const msg = $("#callbackMsg");
+  const btn = ev.target.querySelector('button[type="submit"]');
+  if (btn && btn.disabled) return;
+  if (String(f.get("website_url") || "")) return;
+  const phoneDigits = cleanPhone(f.get("phone"));
+  if (!validPhone(phoneDigits)) {
+    msg.className = "form-msg err";
+    msg.textContent = L("सही 10 अंक का मोबाइल नंबर डालें।", "Please enter a correct 10-digit mobile number.");
+    return;
+  }
+  if (!f.get("consent")) {
+    msg.className = "form-msg err";
+    msg.textContent = L("पहले सहमति पर टिक करें।", "Please tick the consent box first.");
+    return;
+  }
+  const payload = {
+    patient_name: String(f.get("patient_name") || "").trim(),
+    age: null, phone: phoneDigits, department: "General", doctor_id: null,
+    preferred_date: todayStr(), preferred_time: "",
+    problem: "CALLBACK REQUEST: " + String(f.get("problem") || "").trim(),
+    source: "phone", status: "pending", token_no: makeToken()
+  };
+  msg.className = "form-msg"; msg.textContent = L("भेज रहे हैं...", "Sending...");
+  if (btn) btn.disabled = true;
+  if (CONFIGURED && !sb) await sbReady;
+  let error = null;
+  if (sb) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      ({ error } = await sb.from("appointments").insert(payload));
+      if (!error) break;
+      if (!(error.code === "23505" || /duplicate|unique/i.test(String(error.message || "")))) break;
+      payload.token_no = makeToken();
+    }
+  } else if (CONFIGURED) error = new Error("no-db");
+  else {
+    const list = JSON.parse(localStorage.getItem("anvi_demo_appts") || "[]");
+    list.push({ ...payload, id: "demo-" + Date.now(), created_at: new Date().toISOString() });
+    localStorage.setItem("anvi_demo_appts", JSON.stringify(list));
+  }
+  if (btn) btn.disabled = false;
+  if (error) {
+    msg.className = "form-msg err";
+    msg.textContent = L("Call back request save nahi hui. Kripya seedha call karein: ",
+      "Call back request could not be saved. Please call directly: ") + (CFG.PHONE_1 || "8840466534");
+    return;
+  }
+  msg.className = "form-msg ok";
+  msg.textContent = L("धन्यवाद! आपकी call back request मिल गई है। अस्पताल से आपको कॉल किया जाएगा।",
+    "Thank you! Your call back request has been received. The hospital will call you.");
+  ev.target.reset();
+}
+
+/* Admin: website content edit (stats note, address, facilities, stories) */
+function viewContent() {
+  const fac = (siteContent.facilities || []).join("\n");
+  const stories = (siteContent.stories || [])
+    .map((x) => (x.name || "") + " | " + (x.text || "")).join("\n");
+  return `<h2>Website Content — Admin Edit</h2>
+    <p class="muted">Yahan se homepage ke stats note, poora address,
+    suvidhayein (Facilities) aur Patient Stories badlein. Doctor aur
+    department ki ginti asal data se apne aap aati hai.
+    ${contentTableReady ? "" : "<strong>Note:</strong> site_content table abhi database me nahi hai — pehle <code>site-content-migration.sql</code> Supabase SQL Editor me chalao, tabhi save hoga. Tab tak website par default jaankari dikhegi."}</p>
+    <form id="contentForm" class="edit-form">
+      <label>Poora address (Get Directions me dikhega)
+        <input name="address" value="${esc(siteContent.address || "")}" placeholder="Jaise: Deviganj, Barabanki, Uttar Pradesh">
+      </label>
+      <label>Stats band — OPD samay wala text
+        <input name="statsNote" value="${esc(siteContent.statsNote || "")}" placeholder="Jaise: Subah 10 – Raat 10">
+      </label>
+      <label style="grid-column:1/-1">Suvidhayein / Facilities (har line me ek)
+        <textarea name="facilities" rows="5" placeholder="Ek line me ek suvidha likhein">${esc(fac)}</textarea>
+      </label>
+      <label style="grid-column:1/-1">Patient Stories (har line: Naam | Anubhav)
+        <textarea name="stories" rows="5" placeholder="Naam | Mareez ka anubhav">${esc(stories)}</textarea>
+      </label>
+      <div class="row-btns"><button class="btn btn-primary" type="submit">Content Save Karo</button></div>
+      <p id="contentMsg" class="form-msg" role="status"></p>
+    </form>`;
+}
+
 async function loadPublic() {
   /* Pehle turant dikhao (fallback doctors), fir database se asal list lao.
      Database slow ho to page atka hua nahi lagega. */
@@ -724,6 +947,11 @@ async function loadPublic() {
     ]), timeout]);
     if (!d.error && d.data && d.data.length) doctors = d.data;
     if (!dep.error && dep.data && dep.data.length) { departments = dep.data.map((x) => x.name); deptsFromDb = true; }
+    try {
+      const c = await sb.from("site_content").select("value").eq("key", "home").maybeSingle();
+      if (!c.error) { contentTableReady = true;
+        if (c.data && c.data.value) siteContent = { ...siteContent, ...c.data.value }; }
+    } catch (e) { /* table na ho to default content chalega */ }
     renderPublic();
   } catch (e) { /* fallback list pehle se dikh rahi hai */ }
 }
@@ -1014,7 +1242,7 @@ function renderSection() {
   const fn = {
     dashboard: viewDashboard, appointments: viewAppointments, doctors: viewDoctors,
     offers: viewOffers, wards: viewWards, pharmacy: viewPharmacy,
-    billing: viewBilling, staff: viewStaff, admin: viewAdmin
+    billing: viewBilling, staff: viewStaff, content: viewContent, admin: viewAdmin
   }[activeSection] || viewDashboard;
   el.innerHTML = fn();
   el.querySelectorAll(".bill-form").forEach(refreshBillForm);
@@ -1932,7 +2160,7 @@ document.addEventListener("click", async (ev) => {
 
 document.addEventListener("submit", async (ev) => {
   const id = ev.target.id;
-  if (!["walkinForm", "offerForm", "doctorForm", "pharmaForm", "billForm", "paymentForm", "staffForm", "staffEditForm", "wardForm", "wardEditForm", "billEditForm", "doctorEditForm", "apptEditForm"].includes(id)) return;
+  if (!["walkinForm", "offerForm", "doctorForm", "pharmaForm", "billForm", "paymentForm", "staffForm", "staffEditForm", "wardForm", "wardEditForm", "billEditForm", "doctorEditForm", "apptEditForm", "contentForm"].includes(id)) return;
   ev.preventDefault();
   if (!sb) { alert("Demo mode hai — Supabase config dalne ke baad ye save hoga."); return; }
   const submitBtn = ev.target.querySelector('button[type="submit"]');
@@ -2077,6 +2305,23 @@ document.addEventListener("submit", async (ev) => {
       opd_note: String(f.get("opd_note") || ""),
       followup_date: f.get("followup_date") || null
     }).eq("id", String(f.get("id")));
+  } else if (id === "contentForm") {
+    const value = {
+      address: String(f.get("address") || "").trim(),
+      statsNote: String(f.get("statsNote") || "").trim(),
+      facilities: String(f.get("facilities") || "").split("\n").map((x) => x.trim()).filter(Boolean),
+      stories: String(f.get("stories") || "").split("\n").map((line) => {
+        const i = line.indexOf("|");
+        return i < 0 ? { name: "", text: line.trim() }
+          : { name: line.slice(0, i).trim(), text: line.slice(i + 1).trim() };
+      }).filter((x) => x.text)
+    };
+    res = await sb.from("site_content").upsert({ key: "home", value });
+    if (!res.error) { siteContent = value; contentTableReady = true; renderPublic(); }
+    else if (/site_content|schema cache|does not exist/i.test(res.error.message || "")) {
+      alert("Save nahi hua: site_content table database me nahi hai. Pehle site-content-migration.sql Supabase SQL Editor me chalao.");
+      done(); return;
+    }
   }
   if (res && res.error) { alert("Save nahi hua: " + res.error.message); done(); return; }
   editing = {};
@@ -2513,6 +2758,20 @@ async function init() {
   registerServiceWorker();
   startAutoRefresh();
   $("#apptForm").addEventListener("submit", submitAppointment);
+  const cbForm = $("#callbackForm");
+  if (cbForm) cbForm.addEventListener("submit", submitCallback);
+  const ail = $("#ailmentSearch");
+  if (ail) ail.addEventListener("input", () => {
+    ailmentQuery = ail.value; renderAilmentResults(); applyI18n(document.body);
+  });
+  document.querySelectorAll("[data-ailment]").forEach((b) =>
+    b.addEventListener("click", () => {
+      ailmentQuery = b.dataset.ailment;
+      if (ail) ail.value = b.textContent.trim();
+      document.querySelectorAll("[data-ailment]").forEach((x) =>
+        x.classList.toggle("active", x === b));
+      renderAilmentResults(); applyI18n(document.body);
+    }));
   const docSearch = $("#doctorSearch");
   if (docSearch) docSearch.addEventListener("input", () => {
     doctorQuery = docSearch.value; renderPublic(); applyI18n(document.body);
