@@ -350,3 +350,72 @@ body{font-size:17px}
   .queue-stats{gap:16px}
 }
 @media print{.doctor-tools,.date-chips,.trust-row{display:none!important}}
+
+/* Medanta-style feature 23 Dec 2026: stats band, khoj, stories,
+   facilities, callback, emergency strip — theme apni, zyada colourful */
+.btn-callback{background:linear-gradient(135deg,#f59e0b,#db2777);color:#fff}
+.hero .btn-callback{color:#fff}
+.emergency-strip{background:linear-gradient(90deg,#b42318,#d92d20 55%,#f04438);
+  color:#fff;padding:13px 0;box-shadow:0 6px 20px #d92d2033}
+.emergency-strip-in{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.emergency-strip strong{font-size:1.08rem}
+.emergency-strip a{color:#fff;font-weight:900;background:#ffffff26;
+  border:1.5px solid #ffffff88;border-radius:999px;padding:6px 16px;text-decoration:none}
+.emergency-strip a:hover{background:#fff;color:var(--red)}
+.stats-band{padding:26px 0 4px}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.stat-card{border-radius:20px;padding:22px;color:#fff;text-align:center;
+  box-shadow:0 12px 28px #17242e26;transition:transform .2s ease}
+.stat-card:hover{transform:translateY(-4px)}
+.stat-card:nth-child(1){background:linear-gradient(135deg,#084a82,#0b5fa5)}
+.stat-card:nth-child(2){background:linear-gradient(135deg,#0e9594,#12805c)}
+.stat-card:nth-child(3){background:linear-gradient(135deg,#7c3aed,#db2777)}
+.stat-card:nth-child(4){background:linear-gradient(135deg,#f59e0b,#ea580c)}
+.stat-icon{font-size:1.7rem;display:block;margin-bottom:4px}
+.stat-card strong{display:block;font-size:clamp(1.5rem,3.4vw,2.2rem);line-height:1.15;overflow-wrap:anywhere}
+.stat-card span:last-child{font-weight:700;opacity:.92}
+.khoj-box{border-radius:22px;border-top:6px solid var(--violet);
+  background:linear-gradient(180deg,#ffffff,#fdf4ff);max-width:860px}
+.khoj-label{display:grid;gap:8px;font-weight:800}
+.khoj-label input{padding:14px 18px;border:2px solid var(--line);border-radius:999px;
+  font:inherit;background:#fff;width:100%}
+.khoj-label input:focus{outline:3px solid #7c3aed44;border-color:var(--violet)}
+.khoj-chips{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.khoj-chip{border:2px solid var(--line);background:#fff;border-radius:999px;
+  padding:9px 18px;font:inherit;font-weight:800;cursor:pointer;color:var(--ink)}
+.khoj-chip:nth-child(2){border-color:#f5c6c0}.khoj-chip:nth-child(3){border-color:#f5d9ae}
+.khoj-chip:nth-child(4){border-color:#f9c6dd}.khoj-chip:nth-child(5){border-color:#bfe0d8}
+.khoj-chip:hover{transform:translateY(-2px)}
+.khoj-chip.active{background:linear-gradient(135deg,var(--violet),var(--pink));
+  color:#fff;border-color:transparent;box-shadow:0 8px 18px #7c3aed44}
+.khoj-results{margin-top:16px;display:grid;gap:11px}
+.khoj-found{font-weight:800;margin:0}
+.khoj-doc{display:flex;gap:13px;align-items:center;flex-wrap:wrap;background:#fff;
+  border:1.5px solid var(--line);border-radius:16px;padding:13px 16px}
+.khoj-doc-info{display:grid;gap:3px;flex:1;min-width:180px}
+.khoj-doc-info strong{font-size:1.08rem}
+.facility-card{text-align:left;border-radius:20px;padding:22px;border-top:5px solid var(--orange)}
+.facility-card:nth-child(3n+2){border-top-color:var(--pink)}
+.facility-card:nth-child(3n){border-top-color:var(--teal)}
+.facility-card h3{margin:.1em 0;font-size:1.08rem}
+.story-card{border-radius:20px;padding:22px;border-top:5px solid var(--pink);
+  background:linear-gradient(180deg,#ffffff,#fff7fb)}
+.story-card:nth-child(3n+2){border-top-color:var(--violet)}
+.story-card:nth-child(3n){border-top-color:var(--orange)}
+.story-quote{font-size:2rem;color:var(--pink);line-height:1;display:block}
+.story-card p{margin:.3em 0 .7em}
+.story-empty{text-align:center}
+.callback-card{border-top:6px solid var(--orange);border-radius:22px;
+  background:linear-gradient(180deg,#ffffff,#fffaf0)}
+#hospitalAddress{font-weight:700}
+.edit-form textarea{padding:9px;border:1px solid var(--line);border-radius:9px;
+  font:inherit;width:100%;resize:vertical}
+@media(max-width:640px){
+  .emergency-strip-in{gap:8px}
+  .emergency-strip a{flex:1;text-align:center;padding:10px}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .stat-card{padding:17px 10px}
+  .khoj-chip{flex:1 1 42%;padding:11px 6px}
+  .khoj-doc .btn{flex:1;text-align:center;padding:12px}
+}
+@media print{.emergency-strip,.stats-band,.khoj-chips{display:none!important}}

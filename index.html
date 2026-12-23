@@ -35,7 +35,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261223-power1">
+<link rel="stylesheet" href="styles.css?v=20261223-medanta1">
 </head>
 <body>
 <noscript><div style="background:#fdecea;color:#7a1a12;padding:14px;text-align:center;font-weight:700">
@@ -59,6 +59,8 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
       <a href="#doctors">Doctors</a>
       <a href="#services">Sevaayein</a>
       <a href="#appointment">Appointment</a>
+      <a href="#khoj">Bimari se Khoj</a>
+      <a href="#callback">Call Back</a>
       <a href="#faq">Sawaal-Jawaab</a>
       <a href="#emergency">Emergency</a>
       <a href="#sampark">Sampark</a>
@@ -86,6 +88,7 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
       <div class="hero-actions">
         <a class="btn btn-primary" href="#appointment">Appointment Book Karo</a>
         <a class="btn btn-call" id="heroCall" href="tel:8840466534">Call: 8840466534</a>
+        <a class="btn btn-callback" href="#callback">📞 Request Call Back</a>
         <a class="btn btn-insta" id="heroInsta" href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">Instagram par DM karo</a>
         <a class="btn btn-map" href="https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7" target="_blank" rel="noopener">📍 Google Maps par raasta dekho</a>
       </div>
@@ -102,7 +105,39 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
     </div>
   </section>
 
-  <section class="wrap section" id="doctors">
+    <div class="emergency-strip" role="alert">
+    <div class="wrap emergency-strip-in">
+      <strong>🚑 Emergency hai?</strong>
+      <span>Form ka intezaar na karein, turant call karein.</span>
+      <a href="tel:8840466534">8840466534</a>
+      <a href="tel:8081495393">8081495393</a>
+    </div>
+  </div>
+
+  <section class="stats-band" aria-label="Hospital ki jaankari">
+    <div class="wrap stats-grid" id="statsGrid"></div>
+  </section>
+
+  <section class="wrap section" id="khoj">
+    <h2>Bimari / Dikkat se Doctor Khojein</h2>
+    <p class="muted">Apni dikkat likhein, hum sambandhit department ke doctor dikhayenge. Ye sirf raasta dikhata hai, bimari ki jaanch ya dawai ki salah nahi hai — pakki jaankari ke liye doctor ko dikhayein ya call karein.</p>
+    <div class="khoj-box card">
+      <label class="khoj-label">Aapki dikkat kya hai?
+        <input id="ailmentSearch" type="search" placeholder="Jaise: pet dard, bukhar, chot, mahila dikkat, bachche ki dikkat">
+      </label>
+      <div class="khoj-chips" role="group" aria-label="Aam dikkat">
+        <button type="button" class="khoj-chip" data-ailment="pet dard">Pet Dard</button>
+        <button type="button" class="khoj-chip" data-ailment="bukhar">Bukhar</button>
+        <button type="button" class="khoj-chip" data-ailment="chot">Chot / Ghaav</button>
+        <button type="button" class="khoj-chip" data-ailment="mahila">Mahila Dikkat</button>
+        <button type="button" class="khoj-chip" data-ailment="bachcha">Bachche ki Dikkat</button>
+        <button type="button" class="khoj-chip" data-ailment="haddi">Haddi / Jod Dard</button>
+      </div>
+      <div id="ailmentResults" class="khoj-results" aria-live="polite"></div>
+    </div>
+  </section>
+
+<section class="wrap section" id="doctors">
     <h2>Hamare Doctors</h2>
     <p class="muted">Doctor ka samay aur fees neeche diye hain. Aane se pehle call karke pakka kar lein.</p>
     <div class="doctor-tools">
@@ -120,12 +155,23 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
   </section>
 
   <section class="wrap section" id="services">
-    <h2>Hamari Sevaayein</h2>
+    <h2>Specialities — Hamari Sevaayein</h2>
     <p class="muted">Department ke hisaab se appointment lein. Kisi khaas seva ki pakki jaankari ke liye call karein.</p>
     <div id="serviceGrid" class="grid cards"></div>
   </section>
 
-  <section class="wrap section" id="how">
+    <section class="wrap section" id="facilities">
+    <h2>Suvidhayein aur Takneek</h2>
+    <p class="muted">Hospital ki suvidhaon ki jaankari. Kisi khaas suvidha ki pakki jaankari ke liye call karein.</p>
+    <div id="facilityGrid" class="grid cards"></div>
+  </section>
+
+  <section class="wrap section" id="stories">
+    <h2>Patient Stories — Mareezon ke Anubhav</h2>
+    <div id="storyGrid" class="grid cards"></div>
+  </section>
+
+<section class="wrap section" id="how">
     <h2>Appointment Kaise Milega</h2>
     <div class="steps">
       <div class="step"><span>1</span><strong>Form Bharo ya Call Karo</strong><p>Naam, mobile number aur tareekh dein.</p></div>
@@ -189,7 +235,34 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
     </form>
   </section>
 
-  <section class="wrap section" id="emergency">
+    <section class="wrap section" id="callback">
+    <h2>Request Call Back — Hum Aapko Call Karenge</h2>
+    <p class="muted">Naam aur mobile number dein, hospital se aapko call kiya jayega. Emergency me call back ka intezaar na karein, seedha call karein.</p>
+    <form id="callbackForm" class="card form callback-card">
+      <div class="form-row">
+        <label>Aapka naam *
+          <input name="patient_name" required minlength="2" autocomplete="name" placeholder="Poora naam">
+        </label>
+        <label>Mobile number *
+          <input name="phone" required minlength="10" maxlength="13" inputmode="tel" autocomplete="tel" placeholder="10 ank ka number">
+        </label>
+      </div>
+      <label>Kis baare me call chahiye?
+        <textarea name="problem" rows="2" placeholder="Jaise: appointment, fees, report ki jaankari..."></textarea>
+      </label>
+      <label class="consent">
+        <input type="checkbox" name="consent" required>
+        <span>Main sahmat hoon ki hospital mujhe is number par call kar sake. *</span>
+      </label>
+      <label class="hp-field" aria-hidden="true">Website
+        <input name="website_url" tabindex="-1" autocomplete="off">
+      </label>
+      <button class="btn btn-callback btn-big" type="submit">📞 Call Back Ke Liye Bhejo</button>
+      <p id="callbackMsg" class="form-msg" role="status"></p>
+    </form>
+  </section>
+
+<section class="wrap section" id="emergency">
     <div class="emergency-card">
       <h2>Emergency</h2>
       <p>Turant madad chahiye to online form ka intezaar na karein, seedha call karein.</p>
@@ -214,9 +287,10 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
   </section>
 
   <section class="wrap section" id="sampark">
-    <h2>Sampark</h2>
+    <h2>Get Directions — Raasta aur Sampark</h2>
     <div class="card">
       <p><strong>Anvi Hospital &amp; Surgical Centre, Barabanki</strong></p>
+      <p id="hospitalAddress">Barabanki, Uttar Pradesh</p>
       <p>Call: <a href="tel:8840466534">8840466534</a> · <a href="tel:8081495393">8081495393</a></p>
       <p>Instagram: <a href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">@anvi__hospital</a> — appointment ke liye DM karein</p>
       <p><a class="btn btn-map" href="https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7" target="_blank" rel="noopener">📍 Google Maps par raasta dekho</a></p>
@@ -290,7 +364,7 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
 
 <!-- Supabase library app.js peeche se load karta hai, taaki CDN slow
      ho to bhi page aur bhasha turant chale, load par na atke. -->
-<script defer src="config.js?v=20261223-power1"></script>
-<script defer src="app.js?v=20261223-power1"></script>
+<script defer src="config.js?v=20261223-medanta1"></script>
+<script defer src="app.js?v=20261223-medanta1"></script>
 </body>
 </html>
