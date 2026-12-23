@@ -261,3 +261,20 @@ tr.bill-cancelled{opacity:.55}
   .chat-win{bottom:136px}
 }
 @media print{.mobile-action-bar,.skip-link{display:none!important}}
+
+/* Advance2 23 Dec 2026: token actions, offline, search, sticky table */
+.hp-field{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
+.token-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.offline-bar{position:fixed;left:0;right:0;top:0;z-index:90;background:#7a1a12;color:#fff;
+  text-align:center;font-weight:700;padding:10px 14px}
+.table-wrap thead th,.table-wrap tr:first-child th{position:sticky;top:0;z-index:2}
+.toolbar input[type="search"]{min-width:min(280px,100%)}
+input[type="search"]{padding:9px;border:1px solid var(--line);border-radius:9px;font:inherit}
+@media(max-width:640px){
+  .token-actions .btn{flex:1 1 100%;text-align:center;padding:12px}
+  .toolbar input[type="search"]{width:100%}
+  .dash-main{padding:16px 12px}
+  .kpis{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .kpi .num{font-size:1.55rem}
+}
+@media print{.offline-bar,.token-actions{display:none!important}}

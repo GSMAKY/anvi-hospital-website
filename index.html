@@ -27,11 +27,20 @@
 {"@context":"https://schema.org","@type":["MedicalOrganization","Hospital"],"name":"Anvi Hospital & Surgical Centre","url":"https://anvi-hospital-website.vercel.app/","telephone":["+91-8840466534","+91-8081495393"],"address":{"@type":"PostalAddress","addressLocality":"Barabanki","addressRegion":"Uttar Pradesh","addressCountry":"IN"},"sameAs":["https://www.instagram.com/anvi__hospital"],"hasMap":"https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7","medicalSpecialty":"Surgical","employee":{"@type":"Physician","name":"Dr. Pawan Kumar Yadav","medicalSpecialty":"Surgical"}}
 </script>
 <link rel="preconnect" href="https://jwldurjcnaqgbakedgpz.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anvi Hospital">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<link rel="apple-touch-icon" href="logo.svg">
-<link rel="stylesheet" href="styles.css?v=20261223-advance1">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css?v=20261223-advance2">
 </head>
 <body>
+<noscript><div style="background:#fdecea;color:#7a1a12;padding:14px;text-align:center;font-weight:700">
+Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8081495393
+</div></noscript>
 <a class="skip-link" href="#doctors">Skip to doctors</a>
 
 <header class="topbar">
@@ -144,6 +153,9 @@
         <input type="checkbox" name="consent" required>
         <span>Main sahmat hoon ki meri jaankari appointment ke liye hospital ke paas save ho aur hospital mujhe call/DM kar sake. *</span>
       </label>
+      <label class="hp-field" aria-hidden="true">Website
+        <input name="website_url" tabindex="-1" autocomplete="off">
+      </label>
       <button class="btn btn-primary btn-big" type="submit">Appointment Bhejo</button>
       <p id="apptMsg" class="form-msg" role="status"></p>
     </form>
@@ -238,7 +250,7 @@
 
 <!-- Supabase library app.js peeche se load karta hai, taaki CDN slow
      ho to bhi page aur bhasha turant chale, load par na atke. -->
-<script defer src="config.js?v=20261223-advance1"></script>
-<script defer src="app.js?v=20261223-advance1"></script>
+<script defer src="config.js?v=20261223-advance2"></script>
+<script defer src="app.js?v=20261223-advance2"></script>
 </body>
 </html>

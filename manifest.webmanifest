@@ -1,0 +1,17 @@
+{
+  "name": "Anvi Hospital & Surgical Centre",
+  "short_name": "Anvi Hospital",
+  "description": "Online appointment, doctors and emergency contact — Anvi Hospital & Surgical Centre, Barabanki.",
+  "lang": "hi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f8fb",
+  "theme_color": "#0b5fa5",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

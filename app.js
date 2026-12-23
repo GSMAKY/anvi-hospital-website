@@ -44,6 +44,13 @@ const todayStr = () => { const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
     "-" + String(d.getDate()).padStart(2, "0"); };
 const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+/* Mobile number ek hi tarike se saaf karo: +91/0 hatakar 10 ank */
+const cleanPhone = (v) => String(v || "").replace(/\D/g, "")
+  .replace(/^91(?=\d{10}$)/, "").replace(/^0(?=\d{10}$)/, "");
+const validPhone = (v) => /^[6-9]\d{9}$/.test(cleanPhone(v));
+const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || ""));
+const localDateStr = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+  "-" + String(d.getDate()).padStart(2, "0");
 
 /* ---------- Hindi / English language ---------- */
 let LANG = "hi";
@@ -344,6 +351,12 @@ const I18N = [
   ["sirf pending entry banti hai.", "सिर्फ़ लंबित एंट्री बनती है।", "only a pending entry is created."],
   ["Login chalu karne ke liye Admin ko Supabase Dashboard", "लॉगिन चालू करने के लिए एडमिन को Supabase Dashboard", "To activate login, the Admin must go to Supabase Dashboard"],
   ["me wahi email aur password banana hoga.", "में वही ईमेल और पासवर्ड बनाना होगा।", "and create the same email and password there."],
+  ["Data load me dikkat:", "डेटा लोड में दिक्कत:", "Problem loading data:"],
+  ["follow-up aaj ya peeche ke hain — patient ko call karo.", "फॉलो-अप आज या पीछे के हैं — मरीज को कॉल करें।", "follow-ups are due today or earlier — please call the patients."],
+  ["Kul bakaya:", "कुल बकाया:", "Total outstanding:"],
+  ["Kam stock seema", "कम स्टॉक सीमा", "Low stock limit"],
+  ["Unit, jaise strip / bottle", "इकाई, जैसे स्ट्रिप / बोतल", "Unit, e.g. strip / bottle"],
+  ["Stock badlo", "स्टॉक बदलें", "Change stock"],
   ["Barabanki", "बाराबंकी", "Barabanki"]
 ];
 let I18N_PAIRS = [];
@@ -541,6 +554,7 @@ let dashData = { appointments: [], offers: [], wards: [], pharmacy: [], bills: [
 let editing = {}; // {bill:id, ward:id, doctor:id, appt:id, staff:id}
 let activeSection = "dashboard";
 let apptFilter = { range: "today", dept: "all" };
+let apptSearch = "", billSearch = "", dashError = "", dashUpdatedAt = null;
 
 /* Role ke hisaab se kaun se page dikhein (asal rok Supabase RLS lagata hai) */
 const ROLE_SECTIONS = {
@@ -571,7 +585,7 @@ function show(view) {
 function publicDoctors() {
   /* DEMO doctor database me rahenge (admin me dikhenge), lekin mareez ko
      public page par nahi dikhne chahiye. */
-  return doctors.filter((d) => d && !d.is_demo && !/^demo/i.test(String(d.name || "")));
+  return doctors.filter((d) => d && d.is_active !== false && !d.is_demo && !/^demo/i.test(String(d.name || "")));
 }
 function renderPublic() {
   const pubDocs = publicDoctors();
@@ -611,7 +625,7 @@ async function loadPublic() {
     const timeout = new Promise((_, reject) =>
       setTimeout(() => reject(new Error("timeout")), 4000));
     const [d, dep] = await Promise.race([Promise.all([
-      sb.from("doctors").select("*").eq("is_active", true).order("sort_order"),
+      sb.from("doctors").select("*").order("sort_order"),
       sb.from("departments").select("*").eq("is_active", true).order("name")
     ]), timeout]);
     if (!d.error && d.data && d.data.length) doctors = d.data;
@@ -621,8 +635,8 @@ async function loadPublic() {
 }
 
 function makeToken() {
-  return "ANVI-" + new Date().toISOString().slice(2, 10).replace(/-/g, "") +
-    "-" + Math.floor(100 + Math.random() * 900);
+  return "ANVI-" + localDateStr(new Date()).slice(2).replace(/-/g, "") +
+    "-" + Math.floor(1000 + Math.random() * 9000);
 }
 
 async function submitAppointment(ev) {
@@ -631,9 +645,9 @@ async function submitAppointment(ev) {
   const msg = $("#apptMsg");
   const submitBtn = ev.target.querySelector('button[type="submit"]');
   if (submitBtn && submitBtn.disabled) return;
-  const phoneDigits = String(f.get("phone") || "").replace(/\D/g, "")
-    .replace(/^91(?=\d{10}$)/, "");
-  if (!/^[6-9]\d{9}$/.test(phoneDigits)) {
+  if (String(f.get("website_url") || "")) return; /* spam bot ke liye jaal */
+  const phoneDigits = cleanPhone(f.get("phone"));
+  if (!validPhone(phoneDigits)) {
     msg.className = "form-msg err";
     msg.textContent = "Sahi 10 ank ka mobile number daalein.";
     return;
@@ -644,7 +658,9 @@ async function submitAppointment(ev) {
     msg.textContent = "Umar sahi daalein (0 se 120 saal).";
     return;
   }
-  if (String(f.get("preferred_date") || "") < todayStr()) {
+  const maxDate = new Date(); maxDate.setDate(maxDate.getDate() + 90);
+  if (String(f.get("preferred_date") || "") < todayStr() ||
+      String(f.get("preferred_date") || "") > localDateStr(maxDate)) {
     msg.className = "form-msg err";
     msg.textContent = "Tareekh aaj ya aage ki chunein, purani tareekh nahi chalegi.";
     return;
@@ -659,7 +675,7 @@ async function submitAppointment(ev) {
     age: f.get("age") ? Number(f.get("age")) : null,
     phone: phoneDigits,
     department: String(f.get("department") || "General"),
-    doctor_id: f.get("doctor_id") || null,
+    doctor_id: isUuid(f.get("doctor_id")) ? String(f.get("doctor_id")) : null,
     preferred_date: String(f.get("preferred_date") || todayStr()),
     preferred_time: String(f.get("preferred_time") || ""),
     problem: String(f.get("problem") || "").trim(),
@@ -691,9 +707,52 @@ async function submitAppointment(ev) {
   msg.className = "form-msg ok";
   msg.textContent = "Appointment mil gayi. Aapka token: " + payload.token_no +
     ". Hospital se call karke samay pakka kiya jayega.";
+  showTokenActions(payload);
   ev.target.reset();
-  $("[name=preferred_date]", ev.target).value = todayStr();
+  const di = $("[name=preferred_date]", ev.target);
+  di.value = todayStr(); di.min = todayStr();
+  const mx = new Date(); mx.setDate(mx.getDate() + 90); di.max = localDateStr(mx);
   if (submitBtn) submitBtn.disabled = false;
+}
+
+/* Token milne ke baad: copy, WhatsApp share aur calendar me jodo */
+function showTokenActions(payload) {
+  let box = $("#tokenActions");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "tokenActions"; box.className = "token-actions";
+    $("#apptMsg").after(box);
+  }
+  const shareText = L("Anvi Hospital appointment token: ", "Anvi Hospital appointment token: ") +
+    payload.token_no + " · " + payload.preferred_date +
+    (payload.preferred_time ? " " + payload.preferred_time : "");
+  box.innerHTML =
+    '<button type="button" class="btn btn-small" id="copyTokenBtn">' +
+      L("टोकन कॉपी करें", "Copy Token") + "</button>" +
+    '<a class="btn btn-small" target="_blank" rel="noopener" href="https://wa.me/?text=' +
+      encodeURIComponent(shareText) + '">' + L("WhatsApp पर भेजें", "Share on WhatsApp") + "</a>" +
+    '<button type="button" class="btn btn-small" id="icsBtn">' +
+      L("कैलेंडर में जोड़ें", "Add to Calendar") + "</button>";
+  $("#copyTokenBtn").addEventListener("click", async (e) => {
+    try { await navigator.clipboard.writeText(payload.token_no);
+      e.target.textContent = L("कॉपी हो गया ✓", "Copied ✓");
+    } catch (err) { e.target.textContent = payload.token_no; }
+  });
+  $("#icsBtn").addEventListener("click", () => {
+    const d = payload.preferred_date.replace(/-/g, "");
+    const t = (payload.preferred_time || "10:00").replace(":", "") + "00";
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Anvi Hospital//EN",
+      "BEGIN:VEVENT", "UID:" + payload.token_no + "@anvi-hospital",
+      "DTSTAMP:" + d + "T" + t, "DTSTART:" + d + "T" + t,
+      "SUMMARY:Anvi Hospital Appointment " + payload.token_no,
+      "LOCATION:Anvi Hospital & Surgical Centre, Barabanki",
+      "DESCRIPTION:Token " + payload.token_no + ". Call: " + (CFG.PHONE_1 || ""),
+      "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    a.download = "anvi-appointment-" + payload.token_no + ".ics";
+    a.click(); URL.revokeObjectURL(a.href);
+  });
 }
 
 /* ---------- Login / session ---------- */
@@ -710,6 +769,13 @@ async function refreshSession() {
 
 async function submitLogin(ev) {
   ev.preventDefault();
+  const loginBtn = ev.target.querySelector('button[type="submit"]');
+  if (loginBtn && loginBtn.disabled) return;
+  if (loginBtn) loginBtn.disabled = true;
+  try { await submitLoginInner(ev); }
+  finally { if (loginBtn) loginBtn.disabled = false; }
+}
+async function submitLoginInner(ev) {
   const f = new FormData(ev.target);
   const msg = $("#loginMsg");
   msg.className = "form-msg";
@@ -785,6 +851,9 @@ async function loadDashData() {
     jobs.push(sb.from("profiles").select("*").order("created_at"));
   else jobs.push(Promise.resolve({ data: [] }));
   const [a, o, w, p, b, st] = await Promise.all(jobs);
+  const errs = [a, o, w, p, b, st].filter((r) => r && r.error);
+  dashError = errs.length ? errs[0].error.message : "";
+  dashUpdatedAt = new Date();
   dashData = {
     appointments: a.data || [], offers: o.data || [], wards: w.data || [],
     pharmacy: p.data || [], bills: b.data || [], staff: st.data || []
@@ -798,6 +867,7 @@ function renderSideNav() {
     `<button type="button" data-section="${s}" class="${s === activeSection ? "active" : ""}">${SECTION_LABEL[s]}</button>`).join("");
 }
 async function openDashboard() {
+  if (!profile || !profile.is_active) { show("loginView"); return; }
   $("#sideName").textContent = (profile && profile.full_name) || "Staff";
   $("#sideRole").textContent = profile ? profile.role : "";
   renderSideNav();
@@ -808,12 +878,16 @@ async function openDashboard() {
 
 function filteredAppts() {
   const now = new Date(); const t = todayStr();
+  const q = apptSearch.trim().toLowerCase();
   return dashData.appointments.filter((a) => {
+    if (q && ![a.patient_name, a.phone, a.token_no, a.department]
+      .some((v) => String(v || "").toLowerCase().includes(q))) return false;
     if (apptFilter.dept !== "all" && a.department !== apptFilter.dept) return false;
     if (apptFilter.range === "today") return a.preferred_date === t;
     if (apptFilter.range === "7days") {
-      const d = new Date(a.preferred_date);
-      return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+      const d = new Date(a.preferred_date + "T00:00:00");
+      return d >= new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6) &&
+        d <= new Date(now.getFullYear(), now.getMonth(), now.getDate());
     }
     if (apptFilter.range === "month")
       return String(a.preferred_date).slice(0, 7) === t.slice(0, 7);
@@ -853,6 +927,15 @@ function viewDashboard() {
   const icu = dashData.wards.find((w) => /icu/i.test(w.name + w.ward_type));
   const lowStock = dashData.pharmacy.filter((p) => p.stock_qty <= p.low_stock_at);
   let alerts = "";
+  if (dashError) alerts += '<div class="alert-red">Data load me dikkat: ' + esc(dashError) + "</div>";
+  const followDue = dashData.appointments.filter((a) =>
+    a.followup_date && a.followup_date <= todayStr() && a.status !== "cancelled").length;
+  if (followDue) alerts += '<div class="alert-yellow">' + followDue +
+    " follow-up aaj ya peeche ke hain — patient ko call karo.</div>";
+  const outstanding = dashData.bills.filter((b) => !billCancelled(b))
+    .reduce((s, b) => s + billDue(b), 0);
+  if (outstanding > 0) alerts += '<div class="alert-yellow">Kul bakaya: ' +
+    money(outstanding) + "</div>";
   if (icu && icu.total_beds > 0 && icu.occupied_beds >= icu.total_beds)
     alerts += '<div class="alert-red">ICU beds full hain.</div>';
   if (k.pending > 0)
@@ -861,13 +944,17 @@ function viewDashboard() {
     alerts += `<div class="alert-yellow">Pharmacy me ${lowStock.length} item kam stock par hain.</div>`;
   return `
     <h2>Admin Report Dashboard</h2>
-    <p class="muted">${esc(CFG.HOSPITAL_NAME)}, ${esc(CFG.HOSPITAL_PLACE)} · ${todayStr()}</p>
+    <p class="muted">${esc(CFG.HOSPITAL_NAME)}, ${esc(CFG.HOSPITAL_PLACE)} · ${todayStr()}
+    ${dashUpdatedAt ? " · " + L("आख़िरी अपडेट", "Last updated") + " " +
+      dashUpdatedAt.toLocaleTimeString(LANG === "hi" ? "hi-IN" : "en-IN",
+        { hour: "2-digit", minute: "2-digit" }) : ""}
+    <button class="btn btn-small" data-refresh type="button">${L("ताज़ा करें", "Refresh")}</button></p>
     ${alerts}
     <div class="kpis">
       <div class="kpi"><div class="num">${k.todayAppts}</div><div class="lbl">Aaj ke Patients / Appointments</div></div>
       <div class="kpi"><div class="num">${k.bedsFree} / ${k.bedsTotal}</div><div class="lbl">Khali Beds (kul)</div></div>
       <div class="kpi"><div class="num">${money(k.revenue)}</div><div class="lbl">Aaj ka Revenue (mila hua)</div></div>
-      <div class="kpi"><div class="num">${doctors.length}</div><div class="lbl">Doctors (list me)</div></div>
+      <div class="kpi"><div class="num">${publicDoctors().length}</div><div class="lbl">Doctors (list me)</div></div>
       <div class="kpi"><div class="num">${k.pending}</div><div class="lbl">Pending Appointments</div></div>
     </div>
     <div class="charts">
@@ -905,7 +992,10 @@ function viewAppointments() {
   const list = filteredAppts();
   return `<h2>Appointments</h2>
     <div class="toolbar">
-      <select id="rangeSel">
+      <input id="apptSearch" type="search" value="${esc(apptSearch)}"
+        placeholder="${L("नाम / मोबाइल / टोकन खोजें", "Search name / mobile / token")}"
+        aria-label="${L("अपॉइंटमेंट खोजें", "Search appointments")}">
+      <select id="rangeSel" aria-label="Range">
         <option value="today" ${apptFilter.range === "today" ? "selected" : ""}>Today</option>
         <option value="7days" ${apptFilter.range === "7days" ? "selected" : ""}>Last 7 Days</option>
         <option value="month" ${apptFilter.range === "month" ? "selected" : ""}>Monthly</option>
@@ -1139,7 +1229,7 @@ function viewDoctors() {
   ${editing.doctor ? doctorEditForm() : ""}
   <div class="table-wrap"><table>
     <tr><th>Naam</th><th>Department</th><th>Timing</th><th>Fees</th>${isAdmin ? "<th>Action</th>" : ""}</tr>
-    ${doctors.map((d) => `<tr><td>${esc(d.name)} ${d.is_demo ? '<span class="chip demo">DEMO</span>' : ""}</td>
+    ${doctors.map((d) => `<tr><td>${esc(d.name)} ${d.is_demo ? '<span class="chip demo">DEMO</span>' : ""} ${d.is_active === false ? '<span class="chip demo">Band</span>' : ""}</td>
       <td>${esc(d.department)}</td><td>${esc(d.timing || "-")}</td>
       <td>${d.fees != null ? money(d.fees) : "-"}</td>
       ${isAdmin ? `<td><button class="btn btn-small" data-edit="doctor:${esc(d.id)}" type="button">Edit</button>
@@ -1167,7 +1257,8 @@ function viewOffers() {
         <h3>${esc(o.title)}</h3>
         <p>${esc(o.discount_text || "")}</p>
         <p class="muted">${esc(o.description || "")}</p>
-        ${isAdmin ? `<button class="btn btn-danger btn-small" data-offer-del="${esc(o.id)}" type="button">Delete</button>` : ""}
+        ${isAdmin ? `<button class="btn btn-small" data-offer-toggle="${esc(o.id)}" type="button">${o.is_active ? "Band Karo" : "Chalu Karo"}</button>
+        <button class="btn btn-danger btn-small" data-offer-del="${esc(o.id)}" type="button">Delete</button>` : ""}
       </article>`).join("") : '<p class="muted">Abhi koi offer nahi hai.</p>'}
     </div>`;
 }
@@ -1223,15 +1314,22 @@ function viewPharmacy() {
     ${canEdit ? `<form id="pharmaForm" class="inline-form">
       <input name="item_name" required placeholder="Dawa / item naam">
       <input name="stock_qty" type="number" min="0" value="0" placeholder="Stock">
+      <input name="unit" placeholder="Unit, jaise strip / bottle" style="max-width:170px">
+      <input name="low_stock_at" type="number" min="0" value="5" placeholder="Kam stock seema" title="Kam stock seema">
       <button class="btn btn-primary btn-small" type="submit">Item Jodo</button>
     </form>` : ""}
     <div class="table-wrap"><table>
-    <tr><th>Item</th><th>Stock</th><th>Halat</th></tr>
+    <tr><th>Item</th><th>Stock</th><th>Halat</th>${canEdit ? "<th>Action</th>" : ""}</tr>
     ${dashData.pharmacy.length ? dashData.pharmacy.map((p) => `<tr>
       <td>${esc(p.item_name)}</td><td>${p.stock_qty} ${esc(p.unit || "")}</td>
       <td style="font-weight:800;color:${p.stock_qty <= p.low_stock_at ? "var(--red)" : "var(--green)"}">
-        ${p.stock_qty <= p.low_stock_at ? "Kam stock" : "Theek hai"}</td></tr>`).join("")
-      : '<tr><td colspan="3" class="muted">Abhi koi item nahi hai.</td></tr>'}
+        ${p.stock_qty <= p.low_stock_at ? "Kam stock" : "Theek hai"}</td>
+      ${canEdit ? `<td><input type="number" min="0" value="${esc(p.stock_qty)}"
+        data-pharma-stock="${esc(p.id)}" title="Stock badlo"
+        style="width:80px;padding:7px;border:1px solid var(--line);border-radius:8px">
+        <button class="btn btn-danger btn-small" data-pharma-del="${esc(p.id)}" type="button">Delete</button></td>` : ""}
+      </tr>`).join("")
+      : '<tr><td colspan="4" class="muted">Abhi koi item nahi hai.</td></tr>'}
     </table></div>`;
 }
 
@@ -1247,7 +1345,7 @@ function itemRow(i) {
 }
 function billFormFields(b, isNew) {
   const items = b ? billItems(b) : [{ name: "", qty: 1, rate: "" }];
-  const doctorOpts = doctors.map((d) => d.name);
+  const doctorOpts = publicDoctors().map((d) => d.name);
   if (b && b.doctor_name && !doctorOpts.includes(b.doctor_name)) doctorOpts.push(b.doctor_name);
   return `
   <div class="bill-grid">
@@ -1398,12 +1496,19 @@ function viewBilling() {
         ${billPayments(payBill).map((x) => `<tr><td>${esc(x.date)}</td><td>${esc(payMethodLabel(x.method))}</td><td>${billMoney(x.amount)}</td></tr>`).join("")}</table>` : ""}
       <div class="row-btns"><button class="btn btn-primary btn-small" type="submit">${L("भुगतान सेव करें", "Save Payment")}</button>
       <button class="btn btn-small" data-edit-cancel type="button">${L("रद्द करें", "Cancel")}</button></div></form>` : ""}
+    <div class="toolbar"><input id="billSearch" type="search" value="${esc(billSearch)}"
+      placeholder="${L("बिल नंबर / मरीज / मोबाइल खोजें", "Search bill no / patient / mobile")}"
+      aria-label="${L("बिल खोजें", "Search bills")}"></div>
     <div class="table-wrap"><table>
     <tr><th>${L("बिल नंबर", "Bill No")}</th><th>${L("तारीख़ और समय", "Date & Time")}</th>
     <th>${L("मरीज", "Patient")}</th><th>${L("कुल बिल", "Bill Total")}</th>
     <th>${L("मिला", "Received")}</th><th>${L("बाकी", "Balance")}</th>
     <th>${L("स्थिति", "Status")}</th><th>${L("कार्रवाई", "Action")}</th></tr>
-    ${dashData.bills.length ? dashData.bills.map((b) => `<tr class="${billCancelled(b) ? "bill-cancelled" : ""}">
+    ${dashData.bills.length ? dashData.bills.filter((b) => {
+      const q = billSearch.trim().toLowerCase();
+      return !q || [billNoLabel(b), b.patient_name, b.patient_phone, b.doctor_name]
+        .some((v) => String(v || "").toLowerCase().includes(q));
+    }).map((b) => `<tr class="${billCancelled(b) ? "bill-cancelled" : ""}">
       <td><strong>${esc(billNoLabel(b))}</strong></td>
       <td>${billDateTime(b)}</td>
       <td>${esc(b.patient_name)}${b.patient_phone ? `<br><span class="muted">${esc(b.patient_phone)}</span>` : ""}
@@ -1475,7 +1580,7 @@ function drawCharts() {
   const days = [], counts = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i);
-    const s = d.toISOString().slice(0, 10);
+    const s = localDateStr(d);
     days.push(s.slice(5));
     counts.push(dashData.appointments.filter((a) => a.preferred_date === s).length);
   }
@@ -1504,6 +1609,14 @@ async function reloadDash() { await loadPublic(); await loadDashData(); renderSe
 document.addEventListener("input", (ev) => {
   const form = ev.target.closest && ev.target.closest(".bill-form");
   if (form) refreshBillForm(form);
+  if (ev.target.id === "apptSearch" || ev.target.id === "billSearch") {
+    if (ev.target.id === "apptSearch") apptSearch = ev.target.value;
+    else billSearch = ev.target.value;
+    const pos = ev.target.selectionStart;
+    renderSection();
+    const again = $("#" + ev.target.id);
+    if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) {} }
+  }
 });
 
 document.addEventListener("change", async (ev) => {
@@ -1516,9 +1629,17 @@ document.addEventListener("change", async (ev) => {
     await logActivity("appointment_status", t.value);
     await reloadDash();
   }
+  if (t.dataset.pharmaStock && sb) {
+    const qty = Math.max(0, Math.floor(Number(t.value) || 0));
+    await sb.from("pharmacy").update({ stock_qty: qty }).eq("id", t.dataset.pharmaStock);
+    await logActivity("pharmacy_stock", String(qty));
+    await reloadDash();
+  }
   if (t.dataset.wardOcc && sb) {
-    await sb.from("wards").update({ occupied_beds: Number(t.value) }).eq("id", t.dataset.wardOcc);
-    await logActivity("ward_update", t.value);
+    const ward = dashData.wards.find((w) => w.id === t.dataset.wardOcc);
+    const occ = Math.max(0, Math.min(ward ? ward.total_beds : 0, Math.floor(Number(t.value) || 0)));
+    await sb.from("wards").update({ occupied_beds: occ }).eq("id", t.dataset.wardOcc);
+    await logActivity("ward_update", String(occ));
     await reloadDash();
   }
 });
@@ -1527,6 +1648,17 @@ document.addEventListener("click", async (ev) => {
   const t = ev.target.closest("button");
   if (!t) return;
   if (t.dataset.section) { activeSection = t.dataset.section; renderSection(); }
+  if (t.hasAttribute("data-refresh")) { await reloadDash(); return; }
+  if (t.dataset.offerToggle && sb) {
+    const o = dashData.offers.find((x) => x.id === t.dataset.offerToggle);
+    if (o) { await sb.from("offers").update({ is_active: !o.is_active }).eq("id", o.id);
+      await logActivity("offer_toggle", o.title || o.id); await reloadDash(); }
+  }
+  if (t.dataset.pharmaDel && sb && confirm(L("यह आइटम हटा दें?", "Delete this item?"))) {
+    await sb.from("pharmacy").delete().eq("id", t.dataset.pharmaDel);
+    await logActivity("pharmacy_delete", t.dataset.pharmaDel);
+    await reloadDash();
+  }
   if (t.id === "csvBtn") exportCsv();
   if (t.dataset.offerDel && sb && confirm("Ye offer delete kar dein?")) {
     await sb.from("offers").delete().eq("id", t.dataset.offerDel);
@@ -1569,9 +1701,13 @@ document.addEventListener("click", async (ev) => {
     const b = dashData.bills.find((x) => x.id === t.dataset.billCancel);
     const reason = prompt(L("बिल रद्द करने का कारण लिखें:", "Enter the reason for cancelling this bill:"));
     if (b && reason !== null) {
-      const refund = num(prompt(
+      let refund = num(prompt(
         L("मरीज को कितना पैसा वापस किया? (₹)", "How much was refunded to the patient? (₹)"),
         String(billPaid(b))));
+      if (refund < 0 || refund > billPaid(b) + 0.005) {
+        alert(L("वापसी मिली रकम से ज़्यादा नहीं हो सकती।", "Refund cannot exceed the amount received."));
+        return;
+      }
       let res = await sb.from("bills").update({
         is_cancelled: true, status: "cancelled", cancel_reason: reason.trim(),
         refund_amount: refund, cancelled_at: new Date().toISOString()
@@ -1654,12 +1790,20 @@ document.addEventListener("submit", async (ev) => {
   if (!["walkinForm", "offerForm", "doctorForm", "pharmaForm", "billForm", "paymentForm", "staffForm", "staffEditForm", "wardForm", "wardEditForm", "billEditForm", "doctorEditForm", "apptEditForm"].includes(id)) return;
   ev.preventDefault();
   if (!sb) { alert("Demo mode hai — Supabase config dalne ke baad ye save hoga."); return; }
+  const submitBtn = ev.target.querySelector('button[type="submit"]');
+  if (submitBtn && submitBtn.disabled) return;
+  if (submitBtn) submitBtn.disabled = true;
   const f = new FormData(ev.target);
+  const done = () => { if (submitBtn) submitBtn.disabled = false; };
   let res;
   if (id === "walkinForm") {
+    if (!validPhone(f.get("phone"))) {
+      alert(L("सही 10 अंक का मोबाइल नंबर डालें।", "Please enter a correct 10-digit mobile number."));
+      done(); return;
+    }
     res = await sb.from("appointments").insert({
       patient_name: String(f.get("patient_name")).trim(),
-      phone: String(f.get("phone")).trim(),
+      phone: cleanPhone(f.get("phone")),
       department: String(f.get("department")),
       problem: String(f.get("problem") || ""),
       preferred_date: todayStr(), source: "walkin",
@@ -1681,21 +1825,32 @@ document.addEventListener("submit", async (ev) => {
   } else if (id === "pharmaForm") {
     res = await sb.from("pharmacy").insert({
       item_name: String(f.get("item_name")).trim(),
-      stock_qty: Number(f.get("stock_qty") || 0)
+      stock_qty: Math.max(0, Math.floor(Number(f.get("stock_qty") || 0))),
+      unit: String(f.get("unit") || "").trim(),
+      low_stock_at: Math.max(0, Math.floor(Number(f.get("low_stock_at") || 5)))
     });
   } else if (id === "billForm" || id === "billEditForm") {
     const existing = id === "billEditForm"
       ? dashData.bills.find((x) => x.id === String(f.get("id"))) : null;
     const c = collectBill(ev.target, existing);
-    if (!c.items.length) { alert(L("कम से कम एक सेवा जोड़ें।", "Add at least one service.")); return; }
-    if (c.discount > c.subtotal) { alert(L("छूट कुल रकम से ज़्यादा नहीं हो सकती।", "Discount cannot exceed the subtotal.")); return; }
-    if (c.paid > c.amount + 0.005) { alert(L("मिला भुगतान देय रकम से ज़्यादा है।", "Amount received exceeds the net payable.")); return; }
+    if (c.items.some((i) => i.rate < 0) || c.discount < 0 ||
+        (f.get("patient_phone") && !validPhone(f.get("patient_phone")))) {
+      alert(L("रकम/मोबाइल नंबर सही डालें।", "Please enter a correct amount / mobile number."));
+      done(); return;
+    }
+    if (!c.items.length) { alert(L("कम से कम एक सेवा जोड़ें।", "Add at least one service.")); done(); return; }
+    if (c.discount > c.subtotal) { alert(L("छूट कुल रकम से ज़्यादा नहीं हो सकती।", "Discount cannot exceed the subtotal.")); done(); return; }
+    if (c.paid > c.amount + 0.005) { alert(L("मिला भुगतान देय रकम से ज़्यादा है।", "Amount received exceeds the net payable.")); done(); return; }
     res = await saveBill(c.payload, existing ? existing.id : null);
   } else if (id === "paymentForm") {
     const b = dashData.bills.find((x) => x.id === String(f.get("id")));
-    if (!b) return;
+    if (!b) { done(); return; }
     const amt = num(f.get("pay_amount"));
-    if (amt <= 0) { alert(L("सही रकम डालें।", "Enter a valid amount.")); return; }
+    if (amt <= 0) { alert(L("सही रकम डालें।", "Enter a valid amount.")); done(); return; }
+    if (amt > billDue(b) + 0.005) {
+      alert(L("भुगतान शेष बकाया से ज़्यादा है।", "Payment exceeds the balance due."));
+      done(); return;
+    }
     const payments = [...billPayments(b), {
       date: String(f.get("pay_date") || todayStr()), amount: amt,
       method: String(f.get("pay_method") || "Cash"),
@@ -1716,12 +1871,17 @@ document.addEventListener("submit", async (ev) => {
     });
     localStorage.setItem("anvi_pending_staff", JSON.stringify(list));
     alert("Staff pending list me jud gaya. Login chalu karne ke liye Supabase Authentication me isi email se user banao, fir yahan role/active set karo.");
-    renderSection(); return;
+    renderSection(); done(); return;
   } else if (id === "staffEditForm") {
+    const staffPhone = cleanPhone(f.get("phone"));
+    if (staffPhone && !validPhone(staffPhone)) {
+      alert(L("सही 10 अंक का मोबाइल नंबर डालें।", "Please enter a correct 10-digit mobile number."));
+      done(); return;
+    }
     const upd = {
       full_name: String(f.get("full_name")).trim(),
       role: String(f.get("role")),
-      phone: phoneDigits,
+      phone: staffPhone,
       is_active: f.get("is_active") === "true"
     };
     const em = String(f.get("email") || "").trim();
@@ -1729,6 +1889,9 @@ document.addEventListener("submit", async (ev) => {
     res = await sb.from("profiles").update(upd).eq("id", String(f.get("id")));
     if (res.error && upd.email) { delete upd.email; res = await sb.from("profiles").update(upd).eq("id", String(f.get("id"))); }
   } else if (id === "wardForm") {
+    if (Number(f.get("occupied_beds") || 0) > Number(f.get("total_beds") || 0)) {
+      alert("Bhare beds kul beds se zyada nahi ho sakte."); done(); return;
+    }
     res = await sb.from("wards").insert({
       name: String(f.get("name")).trim(),
       ward_type: String(f.get("ward_type") || "General").trim() || "General",
@@ -1737,7 +1900,7 @@ document.addEventListener("submit", async (ev) => {
     });
   } else if (id === "wardEditForm") {
     const total = Number(f.get("total_beds") || 0), occ = Number(f.get("occupied_beds") || 0);
-    if (occ > total) { alert("Bhare beds kul beds se zyada nahi ho sakte."); return; }
+    if (occ > total) { alert("Bhare beds kul beds se zyada nahi ho sakte."); done(); return; }
     res = await sb.from("wards").update({
       name: String(f.get("name")).trim(),
       ward_type: String(f.get("ward_type") || "General").trim() || "General",
@@ -1753,10 +1916,14 @@ document.addEventListener("submit", async (ev) => {
       is_active: f.get("is_active") === "true"
     }).eq("id", String(f.get("id")));
   } else if (id === "apptEditForm") {
+    if (!validPhone(f.get("phone"))) {
+      alert(L("सही 10 अंक का मोबाइल नंबर डालें।", "Please enter a correct 10-digit mobile number."));
+      done(); return;
+    }
     res = await sb.from("appointments").update({
       patient_name: String(f.get("patient_name")).trim(),
       age: f.get("age") ? Number(f.get("age")) : null,
-      phone: String(f.get("phone")).trim(),
+      phone: cleanPhone(f.get("phone")),
       department: String(f.get("department")),
       preferred_date: String(f.get("preferred_date") || todayStr()),
       preferred_time: String(f.get("preferred_time") || ""),
@@ -1766,7 +1933,7 @@ document.addEventListener("submit", async (ev) => {
       followup_date: f.get("followup_date") || null
     }).eq("id", String(f.get("id")));
   }
-  if (res && res.error) { alert("Save nahi hua: " + res.error.message); return; }
+  if (res && res.error) { alert("Save nahi hua: " + res.error.message); done(); return; }
   editing = {};
   await logActivity(id, "");
   await reloadDash();
@@ -1776,7 +1943,9 @@ function exportCsv() {
   const rows = [["Token", "Patient", "Mobile", "Department", "Tareekh", "Status"].map(translateText)];
   filteredAppts().forEach((a) => rows.push(
     [a.token_no || "", a.patient_name, a.phone, translateText(a.department), a.preferred_date, translateText(a.status)]));
-  const csv = rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
+  const safe = (c) => { const v = String(c == null ? "" : c);
+    return (/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""'); };
+  const csv = rows.map((r) => r.map((c) => '"' + safe(c) + '"').join(",")).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
   a.download = "anvi-appointments-" + todayStr() + ".csv";
@@ -1812,7 +1981,7 @@ const CHAT_UI = {
 
 function chatRealDoctors() {
   const list = (doctors || []).filter((d) =>
-    d && !d.is_demo && !/^demo/i.test(String(d.name || "")));
+    d && d.is_active !== false && !d.is_demo && !/^demo/i.test(String(d.name || "")));
   return list.length ? list : [{ name: CFG.DOCTOR_NAME || "Dr. Pawan Kumar Yadav",
     department: CFG.DOCTOR_DEPT || "Surgery", timing: "", fees: null }];
 }
@@ -1879,7 +2048,7 @@ function chatReply(raw) {
       "Bill aur receipt hospital ke billing counter se milti hai. Apne bill ki jaankari (kul rakam, jama rakam, bakaya) jaanne ke liye bill number saath rakhkar call karein: " + p1 + " / " + p2 + ".",
       "Bills and receipts are available at the hospital billing counter. To ask about your bill (total, paid amount, balance due), please call with your bill number ready: " + p1 + " / " + p2 + ".",
       callActions);
-  if (has("report", " lab ", "test", "jaanch", "रिपोर्ट", "जाँच", "जांच"))
+  if (has("report", " lab ", " test ", "tests", "jaanch", "रिपोर्ट", "जाँच", "जांच"))
     return say(
       "रिपोर्ट की जानकारी के लिए कृपया कॉल करें: " + p1 + " / " + p2 +
         "। इस वेबसाइट पर रिपोर्ट डाउनलोड नहीं होती, अस्पताल से ही मिलेगी।",
@@ -1912,7 +2081,7 @@ function chatReply(raw) {
       "Doctor timings:\n" + chatDoctorLines(lang, named.length ? named : null) +
         "\nPlease call before coming to confirm: " + p1,
       callActions);
-  if (has("appointment", "book", "token", "अपॉइंटमेंट", "बुक", "टोकन"))
+  if (has("appointment", " book ", "booking", "token", "अपॉइंटमेंट", "बुक", "टोकन"))
     return say(
       "अपॉइंटमेंट ऐसे लें:\n1. नीचे वाले बटन से फ़ॉर्म खोलें\n2. नाम, मोबाइल नंबर और तारीख़ भरें\n3. भेजने पर टोकन नंबर मिलेगा\nअस्पताल से कॉल करके समय पक्का किया जाएगा। चाहें तो कॉल करके भी अपॉइंटमेंट ले सकते हैं: " + p1,
       "Appointment aise lein:\n1. Neeche wale button se form kholein\n2. Naam, mobile number aur tareekh bharein\n3. Bhejne par token number milega\nHospital se call karke samay pakka kiya jayega. Chaahein to call karke bhi appointment le sakte hain: " + p1,
@@ -2093,6 +2262,45 @@ function initChat() {
   updateChatLang();
 }
 
+/* ---------- Automatic suvidhaein ---------- */
+function initOfflineBanner() {
+  const bar = document.createElement("div");
+  bar.id = "offlineBar"; bar.className = "offline-bar hidden";
+  bar.setAttribute("role", "status");
+  document.body.appendChild(bar);
+  const update = () => {
+    const off = !navigator.onLine;
+    bar.classList.toggle("hidden", !off);
+    bar.textContent = off
+      ? L("इंटरनेट बंद है — पेज खुला रहेगा, लेकिन बुकिंग/लॉगिन के लिए इंटरनेट चाहिए।",
+          "You are offline — the page stays open, but booking/login need internet.")
+      : "";
+  };
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  update();
+}
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  if (location.protocol !== "https:" && location.hostname !== "localhost") return;
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+/* Dashboard khula ho to har 60 second me data apne aap taaza —
+   lekin form bharte samay kabhi nahi, taaki likha hua na ude. */
+function startAutoRefresh() {
+  setInterval(async () => {
+    if (!sb || !profile || document.hidden) return;
+    if ($("#dashView").classList.contains("hidden")) return;
+    if (Object.keys(editing).length) return;
+    const ae = document.activeElement;
+    if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return;
+    const y = window.scrollY;
+    await loadDashData();
+    renderSection();
+    window.scrollTo({ top: y });
+  }, 60000);
+}
+
 /* ---------- Start ---------- */
 async function init() {
   document.documentElement.lang = LANG;
@@ -2110,6 +2318,11 @@ async function init() {
   if (!CONFIGURED) $("#demoBanner").classList.remove("hidden");
   const dateInput = $("[name=preferred_date]", $("#apptForm"));
   dateInput.value = todayStr(); dateInput.min = todayStr();
+  const maxD = new Date(); maxD.setDate(maxD.getDate() + 90);
+  dateInput.max = localDateStr(maxD);
+  initOfflineBanner();
+  registerServiceWorker();
+  startAutoRefresh();
   $("#apptForm").addEventListener("submit", submitAppointment);
   $("#loginForm").addEventListener("submit", submitLogin);
   $("#navLoginBtn").addEventListener("click", () => show("loginView"));
@@ -2125,6 +2338,13 @@ async function init() {
     loadPublic();
     await refreshSession();
     if (session && profile && profile.is_active) await openDashboard();
+    else if (session) show("publicView");
+    if (sb && sb.auth && sb.auth.onAuthStateChange) {
+      sb.auth.onAuthStateChange(async (event) => {
+        if (event === "SIGNED_OUT") { session = null; profile = null; show("publicView"); }
+        if (event === "TOKEN_REFRESHED") await refreshSession();
+      });
+    }
   });
 }
 init();
