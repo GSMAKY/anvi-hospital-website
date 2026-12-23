@@ -35,7 +35,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261223-shaam1">
+<link rel="stylesheet" href="styles.css?v=20261223-power1">
 </head>
 <body>
 <noscript><div style="background:#fdecea;color:#7a1a12;padding:14px;text-align:center;font-weight:700">
@@ -57,7 +57,9 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
         <button type="button" data-lang="hi">हिंदी</button><button type="button" data-lang="en">English</button>
       </span>
       <a href="#doctors">Doctors</a>
+      <a href="#services">Sevaayein</a>
       <a href="#appointment">Appointment</a>
+      <a href="#faq">Sawaal-Jawaab</a>
       <a href="#emergency">Emergency</a>
       <a href="#sampark">Sampark</a>
       <button class="btn btn-ghost" id="navLoginBtn" type="button">Staff Login</button>
@@ -87,6 +89,9 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
         <a class="btn btn-insta" id="heroInsta" href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">Instagram par DM karo</a>
         <a class="btn btn-map" href="https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7" target="_blank" rel="noopener">📍 Google Maps par raasta dekho</a>
       </div>
+      <div class="trust-row" aria-label="Hospital suvidha">
+        <span>🩺 OPD Appointment</span><span>🎟️ Token System</span><span>📞 Call par Sampark</span><span>🗺️ Maps par Raasta</span>
+      </div>
       <p class="hero-note">Emergency me turant call karein: <a href="tel:8840466534">8840466534</a> / <a href="tel:8081495393">8081495393</a></p>
       <div class="hero-stats">
         <div><strong>Online</strong><span>Appointment + Token</span></div>
@@ -100,6 +105,9 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
   <section class="wrap section" id="doctors">
     <h2>Hamare Doctors</h2>
     <p class="muted">Doctor ka samay aur fees neeche diye hain. Aane se pehle call karke pakka kar lein.</p>
+    <div class="doctor-tools">
+      <input id="doctorSearch" type="search" placeholder="Doctor ya department khojein" aria-label="Doctor ya department khojein">
+    </div>
     <div id="doctorGrid" class="grid cards">
       <article class="card doctor-card">
         <span class="chip">Surgery</span>
@@ -108,6 +116,21 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
         <p class="muted">OPD Timing jald update hogi</p></div>
         <p style="margin-top:12px"><a class="btn btn-primary btn-small" href="#appointment">Appointment Book Karo</a></p>
       </article>
+    </div>
+  </section>
+
+  <section class="wrap section" id="services">
+    <h2>Hamari Sevaayein</h2>
+    <p class="muted">Department ke hisaab se appointment lein. Kisi khaas seva ki pakki jaankari ke liye call karein.</p>
+    <div id="serviceGrid" class="grid cards"></div>
+  </section>
+
+  <section class="wrap section" id="how">
+    <h2>Appointment Kaise Milega</h2>
+    <div class="steps">
+      <div class="step"><span>1</span><strong>Form Bharo ya Call Karo</strong><p>Naam, mobile number aur tareekh dein.</p></div>
+      <div class="step"><span>2</span><strong>Token Number Lo</strong><p>Form bhejte hi token milega, use sambhal kar rakhein.</p></div>
+      <div class="step"><span>3</span><strong>Samay Pakka Karo</strong><p>Hospital se call karke samay pakka kiya jayega.</p></div>
     </div>
   </section>
 
@@ -133,6 +156,11 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
         <label>Doctor
           <select name="doctor_id" id="doctorSelect"></select>
         </label>
+      </div>
+      <div class="date-chips" role="group" aria-label="Tareekh chunein">
+        <button type="button" class="date-chip" data-date-offset="0">Aaj</button>
+        <button type="button" class="date-chip" data-date-offset="1">Kal</button>
+        <button type="button" class="date-chip" data-date-offset="2">Parso</button>
       </div>
       <div class="form-row">
         <label>Tareekh *
@@ -170,6 +198,18 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
         <a class="btn btn-emergency-alt" href="tel:8081495393">Call: 8081495393</a>
       </div>
       <p class="small">Gambhir haalat me nazdeeki emergency seva / 108 ambulance bhi bulayein.</p>
+    </div>
+  </section>
+
+  <section class="wrap section" id="faq">
+    <h2>Aksar Poochhe Jaane Wale Sawaal</h2>
+    <div class="faq-list">
+      <details><summary>Appointment kaise loon?</summary><p>Upar wala form bharo, token number milega. Hospital se call karke samay pakka kiya jayega. Call karke bhi appointment le sakte hain.</p></details>
+      <details><summary>Doctor ki fees aur samay kahan milega?</summary><p>Upar Doctors hisse me har doctor ka samay aur fees diya hai. Aane se pehle call karke pakka kar lein, samay badal sakta hai.</p></details>
+      <details><summary>Emergency me kya karoon?</summary><p>Online form ka intezaar na karein, turant call karein. Gambhir haalat me 108 ambulance bhi bulayein.</p></details>
+      <details><summary>Report kahan milegi?</summary><p>Report is website par download nahi hoti. Report ki jaankari ke liye hospital me call karein.</p></details>
+      <details><summary>Bill aur payment ki jaankari?</summary><p>Bill hospital ke billing counter se milta hai. Bill number saath rakhkar call karein, bakaya aur jama rakam ki jaankari mil jayegi.</p></details>
+      <details><summary>Meri jaankari surakshit hai?</summary><p>Aapki jaankari sirf appointment aur hospital sampark ke liye hai. Ye public ko nahi dikhti, sirf hospital staff login karke dekh sakta hai.</p></details>
     </div>
   </section>
 
@@ -250,7 +290,7 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
 
 <!-- Supabase library app.js peeche se load karta hai, taaki CDN slow
      ho to bhi page aur bhasha turant chale, load par na atke. -->
-<script defer src="config.js?v=20261223-shaam1"></script>
-<script defer src="app.js?v=20261223-shaam1"></script>
+<script defer src="config.js?v=20261223-power1"></script>
+<script defer src="app.js?v=20261223-power1"></script>
 </body>
 </html>

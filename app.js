@@ -58,6 +58,49 @@ try { LANG = localStorage.getItem("anvi_lang") === "en" ? "en" : "hi"; } catch (
 /* [asal text, Hindi (Devanagari), English] — doctor ke naam, number aur
    hospital ka naam jaan-boojh kar nahi badle gaye hain. */
 const I18N = [
+  ["Sevaayein", "सेवाएँ", "Services"],
+  ["Sawaal-Jawaab", "सवाल-जवाब", "FAQ"],
+  ["OPD Appointment", "OPD अपॉइंटमेंट", "OPD Appointment"],
+  ["Token System", "टोकन सिस्टम", "Token System"],
+  ["Call par Sampark", "कॉल पर संपर्क", "Contact by Call"],
+  ["Maps par Raasta", "Maps पर रास्ता", "Directions on Maps"],
+  ["Doctor ya department khojein", "डॉक्टर या विभाग खोजें", "Search doctor or department"],
+  ["Hamari Sevaayein", "हमारी सेवाएँ", "Our Services"],
+  ["Department ke hisaab se appointment lein. Kisi khaas seva ki pakki jaankari ke liye call karein.", "विभाग के हिसाब से अपॉइंटमेंट लें। किसी खास सेवा की पक्की जानकारी के लिए कॉल करें।", "Book an appointment by department. Please call for confirmed information about any specific service."],
+  ["Appointment Kaise Milega", "अपॉइंटमेंट कैसे मिलेगा", "How to Get an Appointment"],
+  ["Form Bharo ya Call Karo", "फ़ॉर्म भरें या कॉल करें", "Fill the Form or Call"],
+  ["Naam, mobile number aur tareekh dein.", "नाम, मोबाइल नंबर और तारीख़ दें।", "Give your name, mobile number and date."],
+  ["Token Number Lo", "टोकन नंबर लें", "Get a Token Number"],
+  ["Form bhejte hi token milega, use sambhal kar rakhein.", "फ़ॉर्म भेजते ही टोकन मिलेगा, उसे संभाल कर रखें।", "You will get a token as soon as you submit the form; keep it safe."],
+  ["Samay Pakka Karo", "समय पक्का करें", "Confirm the Time"],
+  ["Hospital se call karke samay pakka kiya jayega.", "अस्पताल से कॉल करके समय पक्का किया जाएगा।", "The hospital will call to confirm the time."],
+  ["Aaj", "आज", "Today"],
+  ["Kal", "कल", "Tomorrow"],
+  ["Parso", "परसों", "Day After"],
+  ["Aksar Poochhe Jaane Wale Sawaal", "अक्सर पूछे जाने वाले सवाल", "Frequently Asked Questions"],
+  ["Appointment kaise loon?", "अपॉइंटमेंट कैसे लूँ?", "How do I book an appointment?"],
+  ["Upar wala form bharo, token number milega. Hospital se call karke samay pakka kiya jayega. Call karke bhi appointment le sakte hain.", "ऊपर वाला फ़ॉर्म भरें, टोकन नंबर मिलेगा। अस्पताल से कॉल करके समय पक्का किया जाएगा। कॉल करके भी अपॉइंटमेंट ले सकते हैं।", "Fill the form above to get a token number. The hospital will call to confirm the time. You can also book by calling."],
+  ["Doctor ki fees aur samay kahan milega?", "डॉक्टर की फ़ीस और समय कहाँ मिलेगा?", "Where can I see doctor fees and timings?"],
+  ["Upar Doctors hisse me har doctor ka samay aur fees diya hai. Aane se pehle call karke pakka kar lein, samay badal sakta hai.", "ऊपर डॉक्टर हिस्से में हर डॉक्टर का समय और फ़ीस दिया है। आने से पहले कॉल करके पक्का कर लें, समय बदल सकता है।", "Every doctor's timing and fees are given in the Doctors section above. Please call to confirm before coming, as timings can change."],
+  ["Emergency me kya karoon?", "आपातकाल में क्या करूँ?", "What should I do in an emergency?"],
+  ["Online form ka intezaar na karein, turant call karein. Gambhir haalat me 108 ambulance bhi bulayein.", "ऑनलाइन फ़ॉर्म का इंतज़ार न करें, तुरंत कॉल करें। गंभीर हालत में 108 एम्बुलेंस भी बुलाएँ।", "Do not wait for the online form — call immediately. In a serious condition, also call the 108 ambulance."],
+  ["Report kahan milegi?", "रिपोर्ट कहाँ मिलेगी?", "Where will I get my report?"],
+  ["Report is website par download nahi hoti. Report ki jaankari ke liye hospital me call karein.", "रिपोर्ट इस वेबसाइट पर डाउनलोड नहीं होती। रिपोर्ट की जानकारी के लिए अस्पताल में कॉल करें।", "Reports cannot be downloaded from this website. Please call the hospital for report information."],
+  ["Bill aur payment ki jaankari?", "बिल और भुगतान की जानकारी?", "Bill and payment information?"],
+  ["Bill hospital ke billing counter se milta hai. Bill number saath rakhkar call karein, bakaya aur jama rakam ki jaankari mil jayegi.", "बिल अस्पताल के बिलिंग काउंटर से मिलता है। बिल नंबर साथ रखकर कॉल करें, बकाया और जमा राशि की जानकारी मिल जाएगी।", "Bills are given at the hospital billing counter. Call with your bill number ready to ask about the balance and amount paid."],
+  ["Meri jaankari surakshit hai?", "मेरी जानकारी सुरक्षित है?", "Is my information safe?"],
+  ["Aapki jaankari sirf appointment aur hospital sampark ke liye hai. Ye public ko nahi dikhti, sirf hospital staff login karke dekh sakta hai.", "आपकी जानकारी सिर्फ़ अपॉइंटमेंट और अस्पताल संपर्क के लिए है। यह जनता को नहीं दिखती, सिर्फ़ अस्पताल स्टाफ लॉगिन करके देख सकता है।", "Your information is used only for the appointment and hospital contact. It is not visible to the public; only hospital staff can see it after logging in."],
+  ["Is department me appointment lo", "इस विभाग में अपॉइंटमेंट लें", "Book in this department"],
+  ["doctor uplabdh", "डॉक्टर उपलब्ध", "doctor(s) available"],
+  ["Jaankari ke liye call karein", "जानकारी के लिए कॉल करें", "Call for information"],
+  ["Koi doctor nahi mila — naam badal kar khojein ya call karein.", "कोई डॉक्टर नहीं मिला — नाम बदलकर खोजें या कॉल करें।", "No doctor found — try another name or call us."],
+  ["Aaj ki Queue", "आज की कतार", "Today's Queue"],
+  ["Agla Patient", "अगला मरीज", "Next Patient"],
+  ["Intezaar me", "इंतज़ार में", "Waiting"],
+  ["Aaj ho gaye", "आज हो गए", "Done today"],
+  ["Aaj koi appointment nahi hai.", "आज कोई अपॉइंटमेंट नहीं है।", "There are no appointments today."],
+  ["Aaj kul", "आज कुल", "Total today"],
+  ["Queue khaali hai.", "कतार खाली है।", "The queue is empty."],
   ["Skip to doctors", "डॉक्टरों पर जाएँ", "Skip to doctors"],
   ["Sahi 10 ank ka mobile number daalein.", "सही 10 अंक का मोबाइल नंबर डालें।", "Please enter a correct 10-digit mobile number."],
   ["Umar sahi daalein (0 se 120 saal).", "उम्र सही डालें (0 से 120 साल)।", "Please enter a correct age (0 to 120 years)."],
@@ -557,6 +600,7 @@ let editing = {}; // {bill:id, ward:id, doctor:id, appt:id, staff:id}
 let activeSection = "dashboard";
 let apptFilter = { range: "today", dept: "all" };
 let apptSearch = "", billSearch = "", dashError = "", dashUpdatedAt = null;
+let doctorQuery = "", deptsFromDb = false;
 
 /* Role ke hisaab se kaun se page dikhein (asal rok Supabase RLS lagata hai) */
 const ROLE_SECTIONS = {
@@ -589,24 +633,48 @@ function publicDoctors() {
      public page par nahi dikhne chahiye. */
   return doctors.filter((d) => d && d.is_active !== false && !d.is_demo && !/^demo/i.test(String(d.name || "")));
 }
+function docInitials(name) {
+  return String(name || "?").replace(/^dr\.?\s*/i, "").split(/\s+/)
+    .slice(0, 2).map((w) => (w[0] || "").toUpperCase()).join("") || "?";
+}
+const DEPT_ICON = [[/surgery|shailya/i, "🩺"], [/mahila|gyne|stri/i, "🤱"],
+  [/bachche|pedia|shishu/i, "🧒"], [/general|md|medicine/i, "💊"],
+  [/haddi|ortho/i, "🦴"], [/aankh|eye|ophth/i, "👁️"], [/daant|dental/i, "🦷"],
+  [/dil|cardio/i, "❤️"], [/emergency/i, "🚑"]];
+const deptIcon = (d) => (DEPT_ICON.find(([re]) => re.test(d)) || [null, "🏥"])[1];
+
 function renderPublic() {
   const pubDocs = publicDoctors();
+  const q = doctorQuery.trim().toLowerCase();
+  const shown = q ? pubDocs.filter((d) =>
+    (String(d.name) + " " + String(d.department) + " " + String(d.qualification || ""))
+      .toLowerCase().includes(q)) : pubDocs;
   /* Koi asal doctor na dikhe to khaali jagah nahi — call ka raasta dikhao */
-  $("#doctorGrid").innerHTML = pubDocs.length ? pubDocs.map((doc) => `
+  $("#doctorGrid").innerHTML = shown.length ? shown.map((doc) => `
     <article class="card doctor-card">
-      <span class="chip">${esc(doc.department)}</span>
-      ${doc.is_demo ? '<span class="chip demo">DEMO</span>' : ""}
-      <h3>${esc(doc.name)}</h3>
-      <div class="doc-meta">
-        ${doc.qualification ? `<p class="muted">${esc(doc.qualification)}</p>` : ""}
-        <p class="muted">Department: ${esc(doc.department)}</p>
-        <p class="muted">${doc.timing ? "OPD Timing: " + esc(doc.timing) : "OPD Timing jald update hogi"}</p>
-        <p class="muted">${doc.fees != null ? "Fees: " + money(doc.fees) : "Fees jald update hogi — jaankari ke liye call karein"}</p>
+      <div class="doc-head">
+        <span class="doc-avatar" aria-hidden="true">${esc(docInitials(doc.name))}</span>
+        <div>
+          <h3>${esc(doc.name)}</h3>
+          <span class="chip">${esc(doc.department)}</span>
+          ${doc.is_demo ? '<span class="chip demo">DEMO</span>' : ""}
+        </div>
       </div>
-      <p style="margin-top:12px"><a class="btn btn-primary btn-small" href="#appointment" data-book-doc="${esc(doc.id)}" data-book-dept="${esc(doc.department)}">Appointment Book Karo</a></p>
+      <div class="doc-meta">
+        ${doc.qualification ? `<p class="muted">🎓 ${esc(doc.qualification)}</p>` : ""}
+        <p class="doc-fact">🕐 ${doc.timing ? "OPD Timing: " + esc(doc.timing) : "OPD Timing jald update hogi"}</p>
+        <p class="doc-fact">💰 ${doc.fees != null ? "Fees: " + money(doc.fees) : "Fees jald update hogi — jaankari ke liye call karein"}</p>
+      </div>
+      <p class="doc-actions">
+        <a class="btn btn-primary btn-small" href="#appointment" data-book-doc="${esc(doc.id)}" data-book-dept="${esc(doc.department)}">Appointment Book Karo</a>
+        <a class="btn btn-call btn-small" href="tel:${esc(CFG.PHONE_1 || "8840466534")}">Call Karein</a>
+      </p>
     </article>`).join("")
-    : `<article class="card doctor-card"><p class="muted">Doctor ki jaankari jald update hogi — appointment ke liye call karein.</p>
-       <p style="margin-top:12px"><a class="btn btn-call btn-small" href="tel:${esc(CFG.PHONE_1 || "8840466534")}">Call: ${esc(CFG.PHONE_1 || "8840466534")}</a></p></article>`;
+    : (q
+      ? `<article class="card doctor-card"><p class="muted">Koi doctor nahi mila — naam badal kar khojein ya call karein.</p>
+         <p style="margin-top:12px"><a class="btn btn-call btn-small" href="tel:${esc(CFG.PHONE_1 || "8840466534")}">Call: ${esc(CFG.PHONE_1 || "8840466534")}</a></p></article>`
+      : `<article class="card doctor-card"><p class="muted">Doctor ki jaankari jald update hogi — appointment ke liye call karein.</p>
+         <p style="margin-top:12px"><a class="btn btn-call btn-small" href="tel:${esc(CFG.PHONE_1 || "8840466534")}">Call: ${esc(CFG.PHONE_1 || "8840466534")}</a></p></article>`);
   const deptSel = $("#deptSelect"), docSel = $("#doctorSelect");
   const prevDept = deptSel.value, prevDoc = docSel.value;
   /* Doctor ka department dropdown me hamesha ho (jaise MD), warna
@@ -620,6 +688,21 @@ function renderPublic() {
     pubDocs.map((doc) => `<option value="${esc(doc.id)}">${esc(doc.name)} (${esc(doc.department)})</option>`).join("");
   if (prevDept && allDepts.includes(prevDept)) deptSel.value = prevDept;
   if (prevDoc && pubDocs.some((d) => String(d.id) === prevDoc)) docSel.value = prevDoc;
+  /* Sevaayein: database ke chalu department hi dikhao; database na
+     aaya ho to sirf woh department jisme asal doctor hai — jhoothi
+     seva ka dava kabhi nahi. */
+  const svcDepts = deptsFromDb ? allDepts
+    : [...new Set(pubDocs.map((d) => d.department).filter(Boolean))];
+  const svc = $("#serviceGrid");
+  if (svc) svc.innerHTML = svcDepts.length ? svcDepts.map((d) => {
+    const n = pubDocs.filter((x) => x.department === d).length;
+    return `<article class="card service-card">
+      <span class="service-icon" aria-hidden="true">${deptIcon(d)}</span>
+      <h3>${esc(d)}</h3>
+      <p class="muted">${n ? n + " doctor uplabdh" : "Jaankari ke liye call karein"}</p>
+      <p><a class="btn btn-primary btn-small" href="#appointment" data-book-doc="" data-book-dept="${esc(d)}">Is department me appointment lo</a></p>
+    </article>`;
+  }).join("") : "";
   document.querySelectorAll("[data-book-doc]").forEach((a) =>
     a.addEventListener("click", () => {
       if (allDepts.includes(a.dataset.bookDept)) deptSel.value = a.dataset.bookDept;
@@ -640,7 +723,7 @@ async function loadPublic() {
       sb.from("departments").select("*").eq("is_active", true).order("name")
     ]), timeout]);
     if (!d.error && d.data && d.data.length) doctors = d.data;
-    if (!dep.error && dep.data && dep.data.length) departments = dep.data.map((x) => x.name);
+    if (!dep.error && dep.data && dep.data.length) { departments = dep.data.map((x) => x.name); deptsFromDb = true; }
     renderPublic();
   } catch (e) { /* fallback list pehle se dikh rahi hai */ }
 }
@@ -724,7 +807,7 @@ async function submitAppointment(ev) {
     if (error) {
       msg.className = "form-msg err";
       msg.textContent = "Booking save nahi hui. Kripya call karein: " + CFG.PHONE_1;
-      console.error(error);
+      /* error ki detail console me nahi — patient data leak na ho */
       if (submitBtn) submitBtn.disabled = false;
       return;
     }
@@ -951,6 +1034,35 @@ function kpis() {
   return { todayAppts: todayAppts.length, bedsFree, bedsTotal, revenue, pending };
 }
 
+
+/* Aaj ki queue: agla patient sabse upar saaf dikhe */
+function queueHtml() {
+  const t = todayStr();
+  const list = dashData.appointments
+    .filter((a) => a.preferred_date === t && a.status !== "cancelled")
+    .sort((a, b) => String(a.preferred_time || "99:99").localeCompare(String(b.preferred_time || "99:99")));
+  const waiting = list.filter((a) => ["pending", "confirmed"].includes(a.status));
+  const done = list.filter((a) => a.status === "done").length;
+  const next = waiting[0];
+  return `<div class="queue-card">
+    <h3>🎟️ Aaj ki Queue</h3>
+    <div class="queue-stats">
+      <span><strong>${waiting.length}</strong> Intezaar me</span>
+      <span><strong>${done}</strong> Aaj ho gaye</span>
+      <span><strong>${list.length}</strong> Aaj kul</span>
+    </div>
+    ${next ? `<p class="queue-next">Agla Patient: <strong>${esc(next.patient_name)}</strong>
+      · Token ${esc(next.token_no || "-")} · ${esc(next.department)}
+      ${next.preferred_time ? "· " + esc(next.preferred_time) : ""}
+      · <a href="tel:${esc(next.phone)}">${esc(next.phone)}</a></p>`
+      : `<p class="muted">${list.length ? "Queue khaali hai." : "Aaj koi appointment nahi hai."}</p>`}
+    ${waiting.length > 1 ? `<ol class="queue-list">${waiting.slice(0, 8).map((a) =>
+      `<li><strong>${esc(a.token_no || "-")}</strong> ${esc(a.patient_name)}
+       <span class="muted">${esc(a.department)}${a.preferred_time ? " · " + esc(a.preferred_time) : ""}</span>
+       <span class="status ${esc(a.status)}">${esc(a.status)}</span></li>`).join("")}</ol>` : ""}
+  </div>`;
+}
+
 function viewDashboard() {
   const k = kpis();
   const icu = dashData.wards.find((w) => /icu/i.test(w.name + w.ward_type));
@@ -991,6 +1103,7 @@ function viewDashboard() {
       <div class="chart-card"><h3>Department ke hisaab se</h3><canvas class="chart" id="chartDept"></canvas></div>
       <div class="chart-card"><h3>Ward-wise Bed Occupancy</h3><canvas class="chart" id="chartBeds"></canvas></div>
     </div>
+    ${queueHtml()}
     ${apptTable(dashData.appointments.slice(0, 10), "Haal ki Appointments")}`;
 }
 
@@ -1035,7 +1148,7 @@ function viewAppointments() {
         ${departments.map((d) => `<option ${apptFilter.dept === d ? "selected" : ""}>${esc(d)}</option>`).join("")}
       </select>
       <button class="btn btn-small" id="csvBtn" type="button">CSV Export</button>
-      <button class="btn btn-small" onclick="window.print()" type="button">Print / PDF</button>
+      <button class="btn btn-small" id="printApptBtn" type="button">Print / PDF</button>
     </div>
     ${["admin", "reception"].includes(profile.role) ? `
     <h3>Naya Patient (Walk-in) Jodo</h3>
@@ -1229,9 +1342,11 @@ function printBill(b, mode, duplicate) {
        @media print{body{margin:0}.bill{border-width:1.5px}}`;
   w.document.write(`<!DOCTYPE html><html lang="${LANG}"><head><meta charset="utf-8">
     <title>${L("बिल", "Bill")} ${esc(no)} — ${esc(CFG.HOSPITAL_NAME)}</title><style>${css}</style></head>
-    <body><div class="bill">${head}${itemsTable}${foot}</div>
-    <script>window.onload=function(){window.print();};<\/script></body></html>`);
+    <body><div class="bill">${head}${itemsTable}${foot}</div></body></html>`);
   w.document.close();
+  /* Inline script ki jagah yahin se print — CSP ke saath bhi chalega */
+  w.focus();
+  setTimeout(() => { try { w.print(); } catch (e) {} }, 300);
 }
 
 
@@ -1689,6 +1804,7 @@ document.addEventListener("click", async (ev) => {
     await reloadDash();
   }
   if (t.id === "csvBtn") exportCsv();
+  if (t.id === "printApptBtn") window.print();
   if (t.dataset.offerDel && sb && confirm("Ye offer delete kar dein?")) {
     await sb.from("offers").delete().eq("id", t.dataset.offerDel);
     await logActivity("offer_delete", t.dataset.offerDel);
@@ -2071,7 +2187,7 @@ function chatReply(raw) {
       "Our Instagram is @" + chatInsta() + " — you can DM us there. The website form is the fastest way to book an appointment.",
       [{ label: "Instagram @" + chatInsta(),
          href: "https://www.instagram.com/" + chatInsta(), blank: true }]);
-  if (has("bill", "receipt", "payment", "bakaya", "बिल", "रसीद", "भुगतान", "बकाया"))
+  if (has("bill", "receipt", "payment", "bakaya", "upi", "card se", "cash", "बिल", "रसीद", "भुगतान", "बकाया"))
     return say(
       "बिल और रसीद अस्पताल के बिलिंग काउंटर से मिलती है। अपने बिल की जानकारी (कुल राशि, जमा राशि, बकाया) जानने के लिए बिल नंबर साथ रखकर कॉल करें: " + p1 + " / " + p2 + "।",
       "Bill aur receipt hospital ke billing counter se milti hai. Apne bill ki jaankari (kul rakam, jama rakam, bakaya) jaanne ke liye bill number saath rakhkar call karein: " + p1 + " / " + p2 + ".",
@@ -2101,7 +2217,7 @@ function chatReply(raw) {
         "\nPlease call to confirm: " + p1,
       callActions);
   if (has("timing", "time", "samay", "kab ", "khula", "open", "opd", "baje",
-      "समय", "कब", "खुला", "बजे"))
+      "समय", "कब", "खुला", "बजे", "milne", "visiting", "मिलने"))
     return say(
       "डॉक्टर का समय:\n" + chatDoctorLines(lang, named.length ? named : null) +
         "\nआने से पहले कॉल करके पक्का कर लें: " + p1,
@@ -2110,6 +2226,38 @@ function chatReply(raw) {
       "Doctor timings:\n" + chatDoctorLines(lang, named.length ? named : null) +
         "\nPlease call before coming to confirm: " + p1,
       callActions);
+  if (has("mera token", "token status", "mera number", "kab aayega", "mera appointment",
+      "मेरा टोकन", "मेरा नंबर"))
+    return say(
+      "अपने टोकन की स्थिति जानने के लिए टोकन नंबर साथ रखकर कॉल करें: " + p1 + " / " + p2 +
+        "। वेबसाइट पर टोकन की स्थिति नहीं दिखती, ताकि आपकी जानकारी सुरक्षित रहे।",
+      "Apne token ki sthiti jaanne ke liye token number saath rakhkar call karein: " + p1 + " / " + p2 +
+        ". Website par token ki sthiti nahi dikhti, taaki aapki jaankari surakshit rahe.",
+      "To check your token status, please call with your token number ready: " + p1 + " / " + p2 +
+        ". Token status is not shown on the website, to keep your information safe.",
+      callActions);
+  if (has("bed", "ward", "bharti", "admit", "admission", "बेड", "वार्ड", "भर्ती"))
+    return say(
+      "बेड और भर्ती की ताज़ा जानकारी के लिए कॉल करें: " + p1 + " / " + p2 +
+        "। बेड की स्थिति बदलती रहती है, इसलिए मैं यहाँ पक्का नहीं बता सकता।",
+      "Bed aur bharti ki taaza jaankari ke liye call karein: " + p1 + " / " + p2 +
+        ". Bed ki sthiti badalti rehti hai, isliye main yahan pakka nahi bata sakta.",
+      "Please call for the latest bed and admission information: " + p1 + " / " + p2 +
+        ". Bed availability keeps changing, so I cannot confirm it here.",
+      callActions);
+  if (has("seva", "service", "services", "suvidha", "facility", "सेवा", "सुविधा")) {
+    const depts = [...new Set(chatRealDoctors().map((d) => d.department).filter(Boolean))];
+    return say(
+      "हमारे विभाग: " + (depts.join(", ") || "जानकारी के लिए कॉल करें") +
+        "। किसी खास सेवा की पक्की जानकारी के लिए कॉल करें: " + p1,
+      "Hamare department: " + (depts.join(", ") || "jaankari ke liye call karein") +
+        ". Kisi khaas seva ki pakki jaankari ke liye call karein: " + p1,
+      "Our departments: " + (depts.join(", ") || "please call for information") +
+        ". Please call to confirm any specific service: " + p1,
+      [{ label: { hi: "अपॉइंटमेंट फ़ॉर्म खोलें", roman: "Appointment form kholein",
+                   en: "Open appointment form" }[lang], href: "#appointment", goto: true },
+       { label: callBtn + p1, href: "tel:" + p1 }]);
+  }
   if (has("appointment", " book ", "booking", "token", "अपॉइंटमेंट", "बुक", "टोकन"))
     return say(
       "अपॉइंटमेंट ऐसे लें:\n1. नीचे वाले बटन से फ़ॉर्म खोलें\n2. नाम, मोबाइल नंबर और तारीख़ भरें\n3. भेजने पर टोकन नंबर मिलेगा\nअस्पताल से कॉल करके समय पक्का किया जाएगा। चाहें तो कॉल करके भी अपॉइंटमेंट ले सकते हैं: " + p1,
@@ -2365,6 +2513,20 @@ async function init() {
   registerServiceWorker();
   startAutoRefresh();
   $("#apptForm").addEventListener("submit", submitAppointment);
+  const docSearch = $("#doctorSearch");
+  if (docSearch) docSearch.addEventListener("input", () => {
+    doctorQuery = docSearch.value; renderPublic(); applyI18n(document.body);
+  });
+  const syncChips = () => document.querySelectorAll("[data-date-offset]").forEach((b) => {
+    const d = new Date(); d.setDate(d.getDate() + Number(b.dataset.dateOffset));
+    b.classList.toggle("active", dateInput.value === localDateStr(d));
+  });
+  document.querySelectorAll("[data-date-offset]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const d = new Date(); d.setDate(d.getDate() + Number(b.dataset.dateOffset));
+      dateInput.value = localDateStr(d); syncChips();
+    }));
+  dateInput.addEventListener("change", syncChips); syncChips();
   /* Doctor chunte hi department usi doctor ka ho jaye — galat
      department ke saath booking na jaye */
   $("#doctorSelect").addEventListener("change", (e) => {
