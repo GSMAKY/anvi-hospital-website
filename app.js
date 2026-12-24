@@ -22,7 +22,8 @@ function loadSupabase() {
   const settle = () => { if (!settled) { settled = true; resolveSbReady(sb); } };
   const timer = setTimeout(settle, 8000);
   const s = document.createElement("script");
-  s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.js";
+  s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js";
+  s.integrity = "sha384-z4iWwfGok6nwo14qorcgp9QHDhY0q4kM3S2mWKmdxg/N9+jiyxlx6oqp6vHl3t8V"; s.crossOrigin = "anonymous";
   s.async = true;
   s.onload = () => {
     clearTimeout(timer);
@@ -1130,6 +1131,12 @@ async function submitLoginInner(ev) {
     msg.textContent = "Pehle apna role chunein (Admin / Doctor / Receptionist / Nurse / Pharmacy / Billing).";
     return;
   }
+  const lockUntil = +(sessionStorage.getItem("anvi_login_lock") || 0);
+  if (Date.now() < lockUntil) {
+    msg.className = "form-msg err";
+    msg.textContent = "Bahut baar galat koshish hui. 5 minute baad dobara try karein.";
+    return;
+  }
   msg.textContent = "Login ho raha hai...";
   if (!sb) await sbReady;
   if (!sb) {
@@ -1142,10 +1149,14 @@ async function submitLoginInner(ev) {
     password: String(f.get("password") || "")
   });
   if (error) {
+    const n = +(sessionStorage.getItem("anvi_login_fails") || 0) + 1;
+    sessionStorage.setItem("anvi_login_fails", n);
+    if (n >= 5) { sessionStorage.setItem("anvi_login_lock", Date.now() + 5 * 60 * 1000); sessionStorage.removeItem("anvi_login_fails"); }
     msg.className = "form-msg err";
     msg.textContent = "Login nahi hua: email/password galat hai ya account band hai.";
     return;
   }
+  sessionStorage.removeItem("anvi_login_fails"); sessionStorage.removeItem("anvi_login_lock");
   await refreshSession();
   if (profile && profile.is_active && profile.role !== chosenRole) {
     msg.className = "form-msg err";
