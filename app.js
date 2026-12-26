@@ -814,7 +814,7 @@ function renderStatsAndContent(pubDocs, svcDepts) {
       (timings.length ? timings[0] : L("समय के लिए कॉल करें", "Call for timings"));
     stats.innerHTML = [
       [String(pubDocs.length || "—"), L("डॉक्टर", "Doctors"), "🩺"],
-      [String(svcDepts.length || "—"), L("विभाग / स्पेशलिटी", "Departments / Specialities"), "🏥"],
+      [String(new Set(pubDocs.map((d) => d.department).filter(Boolean)).size || "—"), L("विभाग / स्पेशलिटी", "Departments / Specialities"), "🏥"],
       [timeText, L("OPD समय", "OPD Timing"), "🕐"],
       ["2", L("संपर्क नंबर", "Contact Numbers"), "📞"]
     ].map(([num, lbl, icon]) => `<div class="stat-card">
@@ -1523,7 +1523,7 @@ function printBill(b, mode, duplicate) {
     <h1>${esc(CFG.HOSPITAL_NAME)}</h1>
     <p>${esc(CFG.HOSPITAL_PLACE)} · ${esc(CFG.DOCTOR_NAME)} (${esc(CFG.DOCTOR_DEPT)})</p>
     <p>${L("संपर्क", "Contact")}: ${esc(CFG.PHONE_1)} / ${esc(CFG.PHONE_2)} · Instagram: @${esc(CFG.INSTAGRAM)}</p>
-    <p>${L("रास्ता", "Directions")}: maps.app.goo.gl/B5iQbSGBEXLqSHxD7</p></div>
+    <p>${L("रास्ता", "Directions")}: maps.app.goo.gl/nkhMRA9SGQqfYhkSA</p></div>
     <div class="title">${L("अस्पताल बिल / रसीद", "HOSPITAL BILL / RECEIPT")}${duplicate ? " — " + L("दूसरी प्रति", "DUPLICATE COPY") : ""}</div>
     <div class="meta"><span><strong>${L("बिल नंबर", "Bill No")}:</strong> ${esc(no)}</span>
     <span><strong>${L("तारीख़ और समय", "Date & Time")}:</strong> ${billDateTime(b)}</span>
@@ -2360,7 +2360,7 @@ function exportCsv() {
    bhasha me milta hai jisme patient likhta hai: Devanagari Hindi,
    Roman Hindi ya English. Jo jaankari pakki nahi, wo nahi banata —
    call karne ko kehta hai. */
-const CHAT_MAPS = "https://maps.app.goo.gl/B5iQbSGBEXLqSHxD7";
+const CHAT_MAPS = "https://maps.app.goo.gl/nkhMRA9SGQqfYhkSA";
 const chatPhone1 = () => CFG.PHONE_1 || "8840466534";
 const chatPhone2 = () => CFG.PHONE_2 || "8081495393";
 const chatInsta = () => CFG.INSTAGRAM || "anvi__hospital";

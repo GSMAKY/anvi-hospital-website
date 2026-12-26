@@ -252,11 +252,11 @@ tr.bill-cancelled{opacity:.55}
 .btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .mobile-action-bar{display:none}
 @media(max-width:640px){
-  .mobile-action-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;box-shadow:0 -4px 18px #17242e2e}
+  .mobile-action-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;box-shadow:0 -4px 18px #17242e2e;padding-bottom:env(safe-area-inset-bottom,0px)}
   .mobile-action-bar a{flex:1;text-align:center;padding:15px 8px;font-weight:800;text-decoration:none;font-size:1.02rem}
   .mab-call{background:var(--green);color:#fff}
   .mab-appt{background:var(--blue);color:#fff}
-  body{padding-bottom:54px}
+  body{padding-bottom:calc(54px + env(safe-area-inset-bottom,0px))}
   .chat-fab{bottom:68px}
   .chat-win{bottom:136px}
 }
