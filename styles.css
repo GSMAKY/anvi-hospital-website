@@ -419,3 +419,10 @@ body{font-size:17px}
   .khoj-doc .btn{flex:1;text-align:center;padding:12px}
 }
 @media print{.emergency-strip,.stats-band,.khoj-chips{display:none!important}}
+
+/* Website team 2026-12-27: footer quick links, print saaf */
+.footer-links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;padding-top:14px;border-top:1px solid #ffffff33}
+.footer-links a{color:#fff;font-weight:700;text-decoration:none;padding:6px 2px}
+.footer-links a:hover{text-decoration:underline}
+#doctorCount{margin:0 0 10px;min-height:1.2em}
+@media print{#anviChat,.footer-links,.mobile-action-bar{display:none!important}.faq-list details{display:block}.faq-list details>*{display:block!important}}

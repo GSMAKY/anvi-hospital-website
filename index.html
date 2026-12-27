@@ -26,6 +26,9 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":["MedicalOrganization","Hospital"],"name":"Anvi Hospital & Surgical Centre","url":"https://anvi-hospital-website.vercel.app/","telephone":["+91-8840466534","+91-8081495393"],"address":{"@type":"PostalAddress","addressLocality":"Barabanki","addressRegion":"Uttar Pradesh","addressCountry":"IN"},"sameAs":["https://www.instagram.com/anvi__hospital"],"hasMap":"https://maps.app.goo.gl/nkhMRA9SGQqfYhkSA","medicalSpecialty":"Surgical","employee":{"@type":"Physician","name":"Dr. Pawan Kumar Yadav","medicalSpecialty":"Surgical"}}
 </script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Appointment kaise loon?","acceptedAnswer":{"@type":"Answer","text":"Upar wala form bharo, token number milega. Hospital se call karke samay pakka kiya jayega. Call karke bhi appointment le sakte hain."}},{"@type":"Question","name":"Doctor ki fees aur samay kahan milega?","acceptedAnswer":{"@type":"Answer","text":"Upar Doctors hisse me har doctor ka samay aur fees diya hai. Aane se pehle call karke pakka kar lein, samay badal sakta hai."}},{"@type":"Question","name":"Emergency me kya karoon?","acceptedAnswer":{"@type":"Answer","text":"Online form ka intezaar na karein, turant call karein. Gambhir haalat me 108 ambulance bhi bulayein."}},{"@type":"Question","name":"Report kahan milegi?","acceptedAnswer":{"@type":"Answer","text":"Report is website par download nahi hoti. Report ki jaankari ke liye hospital me call karein."}},{"@type":"Question","name":"Bill aur payment ki jaankari?","acceptedAnswer":{"@type":"Answer","text":"Bill hospital ke billing counter se milta hai. Bill number saath rakhkar call karein, bakaya aur jama rakam ki jaankari mil jayegi."}},{"@type":"Question","name":"Meri jaankari surakshit hai?","acceptedAnswer":{"@type":"Answer","text":"Aapki jaankari sirf appointment aur hospital sampark ke liye hai. Ye public ko nahi dikhti, sirf hospital staff login karke dekh sakta hai."}}]}
+</script>
 <link rel="preconnect" href="https://jwldurjcnaqgbakedgpz.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
@@ -35,7 +38,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261226-team1">
+<link rel="stylesheet" href="styles.css?v=20261227-team2">
 </head>
 <body>
 <noscript><div style="background:#fdecea;color:#7a1a12;padding:14px;text-align:center;font-weight:700">
@@ -123,15 +126,15 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
     <p class="muted">Apni dikkat likhein, hum sambandhit department ke doctor dikhayenge. Ye sirf raasta dikhata hai, bimari ki jaanch ya dawai ki salah nahi hai — pakki jaankari ke liye doctor ko dikhayein ya call karein.</p>
     <div class="khoj-box card">
       <label class="khoj-label">Aapki dikkat kya hai?
-        <input id="ailmentSearch" type="search" placeholder="Jaise: pet dard, bukhar, chot, mahila dikkat, bachche ki dikkat">
+        <input id="ailmentSearch" type="search" enterkeyhint="search" placeholder="Jaise: pet dard, bukhar, chot, mahila dikkat, bachche ki dikkat">
       </label>
       <div class="khoj-chips" role="group" aria-label="Aam dikkat">
-        <button type="button" class="khoj-chip" data-ailment="pet dard">Pet Dard</button>
-        <button type="button" class="khoj-chip" data-ailment="bukhar">Bukhar</button>
-        <button type="button" class="khoj-chip" data-ailment="chot">Chot / Ghaav</button>
-        <button type="button" class="khoj-chip" data-ailment="mahila">Mahila Dikkat</button>
-        <button type="button" class="khoj-chip" data-ailment="bachcha">Bachche ki Dikkat</button>
-        <button type="button" class="khoj-chip" data-ailment="haddi">Haddi / Jod Dard</button>
+        <button type="button" class="khoj-chip" aria-pressed="false" data-ailment="pet dard">Pet Dard</button>
+        <button type="button" class="khoj-chip" aria-pressed="false" data-ailment="bukhar">Bukhar</button>
+        <button type="button" class="khoj-chip" aria-pressed="false" data-ailment="chot">Chot / Ghaav</button>
+        <button type="button" class="khoj-chip" aria-pressed="false" data-ailment="mahila">Mahila Dikkat</button>
+        <button type="button" class="khoj-chip" aria-pressed="false" data-ailment="bachcha">Bachche ki Dikkat</button>
+        <button type="button" class="khoj-chip" aria-pressed="false" data-ailment="haddi">Haddi / Jod Dard</button>
       </div>
       <div id="ailmentResults" class="khoj-results" aria-live="polite"></div>
     </div>
@@ -141,8 +144,9 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
     <h2>Hamare Doctors</h2>
     <p class="muted">Doctor ka samay aur fees neeche diye hain. Aane se pehle call karke pakka kar lein.</p>
     <div class="doctor-tools">
-      <input id="doctorSearch" type="search" placeholder="Doctor ya department khojein" aria-label="Doctor ya department khojein">
+      <input id="doctorSearch" type="search" enterkeyhint="search" placeholder="Doctor ya department khojein" aria-label="Doctor ya department khojein">
     </div>
+    <p id="doctorCount" class="muted small" aria-live="polite"></p>
     <div id="doctorGrid" class="grid cards">
       <article class="card doctor-card">
         <span class="chip">Surgery</span>
@@ -204,9 +208,9 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
         </label>
       </div>
       <div class="date-chips" role="group" aria-label="Tareekh chunein">
-        <button type="button" class="date-chip" data-date-offset="0">Aaj</button>
-        <button type="button" class="date-chip" data-date-offset="1">Kal</button>
-        <button type="button" class="date-chip" data-date-offset="2">Parso</button>
+        <button type="button" class="date-chip" aria-pressed="false" data-date-offset="0">Aaj</button>
+        <button type="button" class="date-chip" aria-pressed="false" data-date-offset="1">Kal</button>
+        <button type="button" class="date-chip" aria-pressed="false" data-date-offset="2">Parso</button>
       </div>
       <div class="form-row">
         <label>Tareekh *
@@ -360,11 +364,19 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
     <a href="https://www.instagram.com/anvi__hospital" target="_blank" rel="noopener">@anvi__hospital</a>
     <a href="https://maps.app.goo.gl/nkhMRA9SGQqfYhkSA" target="_blank" rel="noopener">📍 Google Maps par raasta dekho</a>
   </div>
+  <nav class="wrap footer-links" aria-label="Quick links">
+    <a href="#doctors">Doctors</a>
+    <a href="#appointment">Appointment</a>
+    <a href="#callback">Call Back</a>
+    <a href="#emergency">Emergency</a>
+    <a href="#faq">Sawaal-Jawaab</a>
+    <a href="#sampark">Sampark</a>
+  </nav>
 </footer>
 
 <!-- Supabase library app.js peeche se load karta hai, taaki CDN slow
      ho to bhi page aur bhasha turant chale, load par na atke. -->
-<script defer src="config.js?v=20261226-team1"></script>
-<script defer src="app.js?v=20261226-team1"></script>
+<script defer src="config.js?v=20261227-team2"></script>
+<script defer src="app.js?v=20261227-team2"></script>
 </body>
 </html>

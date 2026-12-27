@@ -60,6 +60,8 @@ try { LANG = localStorage.getItem("anvi_lang") === "en" ? "en" : "hi"; } catch (
    hospital ka naam jaan-boojh kar nahi badle gaye hain. */
 const I18N = [
   ["Sevaayein", "सेवाएँ", "Services"],
+  ["Quick links", "त्वरित लिंक", "Quick links"],
+  ["doctor dikh rahe hain", "डॉक्टर दिख रहे हैं", "doctor(s) shown"],
   ["Sawaal-Jawaab", "सवाल-जवाब", "FAQ"],
   ["OPD Appointment", "OPD अपॉइंटमेंट", "OPD Appointment"],
   ["Token System", "टोकन सिस्टम", "Token System"],
@@ -682,6 +684,8 @@ function renderPublic() {
   const shown = q ? pubDocs.filter((d) =>
     (String(d.name) + " " + String(d.department) + " " + String(d.qualification || ""))
       .toLowerCase().includes(q)) : pubDocs;
+  const dc = $("#doctorCount");
+  if (dc) dc.textContent = q ? shown.length + " doctor dikh rahe hain" : "";
   /* Koi asal doctor na dikhe to khaali jagah nahi — call ka raasta dikhao */
   $("#doctorGrid").innerHTML = shown.length ? shown.map((doc) => `
     <article class="card doctor-card">
@@ -2638,6 +2642,8 @@ function chatToggle(open) {
       chatAddMsg(CHAT_UI[LANG].welcome, "bot");
     }
     setTimeout(() => chatEls.input.focus(), 60);
+  } else if (open === false) {
+    chatEls.fab.focus();
   }
 }
 /* Website ki bhasha badle to chat ka header/button bhi badal jayein;
@@ -2672,7 +2678,7 @@ function initChat() {
         <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
       </svg>
     </button>
-    <section id="chatWin" class="chat-win hidden" role="dialog" aria-modal="false">
+    <section id="chatWin" class="chat-win hidden" role="dialog" aria-modal="false" aria-labelledby="chatName">
       <header class="chat-head">
         <img src="logo.svg" alt="" width="40" height="40">
         <div class="chat-head-text">
@@ -2779,8 +2785,10 @@ async function init() {
     b.addEventListener("click", () => {
       ailmentQuery = b.dataset.ailment;
       if (ail) ail.value = b.textContent.trim();
-      document.querySelectorAll("[data-ailment]").forEach((x) =>
-        x.classList.toggle("active", x === b));
+      document.querySelectorAll("[data-ailment]").forEach((x) => {
+        x.classList.toggle("active", x === b);
+        x.setAttribute("aria-pressed", x === b ? "true" : "false");
+      });
       renderAilmentResults(); applyI18n(document.body);
     }));
   const docSearch = $("#doctorSearch");
@@ -2789,7 +2797,9 @@ async function init() {
   });
   const syncChips = () => document.querySelectorAll("[data-date-offset]").forEach((b) => {
     const d = new Date(); d.setDate(d.getDate() + Number(b.dataset.dateOffset));
-    b.classList.toggle("active", dateInput.value === localDateStr(d));
+    const on = dateInput.value === localDateStr(d);
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
   });
   document.querySelectorAll("[data-date-offset]").forEach((b) =>
     b.addEventListener("click", () => {
