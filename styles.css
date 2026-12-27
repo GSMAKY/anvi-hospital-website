@@ -426,3 +426,14 @@ body{font-size:17px}
 .footer-links a:hover{text-decoration:underline}
 #doctorCount{margin:0 0 10px;min-height:1.2em}
 @media print{#anviChat,.footer-links,.mobile-action-bar{display:none!important}.faq-list details{display:block}.faq-list details>*{display:block!important}}
+
+/* Website team 2026-12-27 (2): share/install/back-to-top */
+.share-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn-share{background:linear-gradient(135deg,#0b5fa5,#0e9594);color:#fff}
+.btn-install{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
+#shareMsg{min-height:1.2em;margin:6px 0 0}
+.back-top{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:80;width:48px;height:48px;border:none;border-radius:50%;background:var(--blue-dark,#084a82);color:#fff;font-size:1.35rem;font-weight:900;cursor:pointer;box-shadow:0 8px 22px #17242e40}
+.back-top:hover{transform:translateY(-2px)}
+.back-top:focus-visible,.btn-share:focus-visible,.btn-install:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+@media(min-width:641px){.back-top{bottom:24px}}
+@media print{.back-top,.share-row,#shareMsg{display:none!important}}

@@ -61,6 +61,10 @@ try { LANG = localStorage.getItem("anvi_lang") === "en" ? "en" : "hi"; } catch (
 const I18N = [
   ["Sevaayein", "सेवाएँ", "Services"],
   ["Quick links", "त्वरित लिंक", "Quick links"],
+  ["Hospital ka link share karein", "अस्पताल का लिंक शेयर करें", "Share hospital link"],
+  ["Phone par app jodein", "फ़ोन पर ऐप जोड़ें", "Add app to phone"],
+  ["Link copy ho gaya — jahan chahein bhejein.", "लिंक कॉपी हो गया — जहाँ चाहें भेजें।", "Link copied — send it anywhere."],
+  ["Upar jayein", "ऊपर जाएँ", "Back to top"],
   ["doctor dikh rahe hain", "डॉक्टर दिख रहे हैं", "doctor(s) shown"],
   ["Sawaal-Jawaab", "सवाल-जवाब", "FAQ"],
   ["OPD Appointment", "OPD अपॉइंटमेंट", "OPD Appointment"],
@@ -2731,6 +2735,53 @@ function initOfflineBanner() {
   window.addEventListener("offline", update);
   update();
 }
+/* Share + phone par app install + upar jayein (public page suvidha) */
+function initShareInstallTop() {
+  const shareBtn = $("#shareHospitalBtn"), msg = $("#shareMsg");
+  if (shareBtn) shareBtn.addEventListener("click", async () => {
+    const data = { title: "Anvi Hospital & Surgical Centre, Barabanki",
+      text: L("Anvi Hospital — appointment, doctor samay aur emergency number:",
+              "Anvi Hospital — appointment, doctor timings and emergency numbers:"),
+      url: location.origin + location.pathname };
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+      await navigator.clipboard.writeText(data.text + " " + data.url);
+      if (msg) msg.textContent = L("लिंक कॉपी हो गया — जहाँ चाहें भेजें।",
+        "Link copied — send it anywhere.");
+    } catch (e) { /* user ne share band kiya to chup raho */ }
+  });
+  let installPrompt = null;
+  const installBtn = $("#installAppBtn");
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); installPrompt = e;
+    if (installBtn) installBtn.classList.remove("hidden");
+  });
+  if (installBtn) installBtn.addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    try { await installPrompt.userChoice; } catch (e) {}
+    installPrompt = null; installBtn.classList.add("hidden");
+  });
+  window.addEventListener("appinstalled", () => {
+    if (installBtn) installBtn.classList.add("hidden");
+  });
+  const top = document.createElement("button");
+  top.type = "button"; top.id = "backTopBtn"; top.className = "back-top hidden";
+  top.textContent = "↑"; top.setAttribute("aria-label", L("ऊपर जाएँ", "Back to top"));
+  top.title = L("ऊपर जाएँ", "Back to top");
+  document.body.appendChild(top);
+  const syncTop = () => {
+    const pub = $("#publicView");
+    const onPublic = pub && !pub.classList.contains("hidden");
+    top.classList.toggle("hidden", !(onPublic && window.scrollY > 700));
+  };
+  window.addEventListener("scroll", syncTop, { passive: true });
+  top.addEventListener("click", () => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  });
+  syncTop();
+}
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol !== "https:" && location.hostname !== "localhost") return;
@@ -2772,6 +2823,7 @@ async function init() {
   const maxD = new Date(); maxD.setDate(maxD.getDate() + 90);
   dateInput.max = localDateStr(maxD);
   initOfflineBanner();
+  initShareInstallTop();
   registerServiceWorker();
   startAutoRefresh();
   $("#apptForm").addEventListener("submit", submitAppointment);
