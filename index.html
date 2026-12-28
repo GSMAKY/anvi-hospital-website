@@ -41,7 +41,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261228-team5">
+<link rel="stylesheet" href="styles.css?v=20261228-team6">
 </head>
 <body>
 <noscript><div style="background:#fdecea;color:#7a1a12;padding:14px;text-align:center;font-weight:700">
@@ -62,6 +62,8 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
       <span class="lang-switch" data-no-i18n role="group" aria-label="Language / भाषा">
         <button type="button" data-lang="hi">हिंदी</button><button type="button" data-lang="en">English</button>
       </span>
+      <button class="btn btn-ghost btn-small" id="fontSizeBtn" type="button" aria-label="Akshar bada karein / Increase text size" title="Akshar bada karein / Increase text size">A</button>
+      <span id="fontSizeMsg" class="sr-only" aria-live="polite"></span>
       <a href="#doctors">Doctors</a>
       <a href="#services">Sevaayein</a>
       <a href="#appointment">Appointment</a>
@@ -283,6 +285,7 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
 
   <section class="wrap section" id="faq">
     <h2>Aksar Poochhe Jaane Wale Sawaal</h2>
+    <button class="btn btn-small" id="faqToggleBtn" type="button" aria-expanded="false">Sab jawaab kholein</button>
     <div class="faq-list">
       <details><summary>Appointment kaise loon?</summary><p>Upar wala form bharo, token number milega. Hospital se call karke samay pakka kiya jayega. Call karke bhi appointment le sakte hain.</p></details>
       <details><summary>Doctor ki fees aur samay kahan milega?</summary><p>Upar Doctors hisse me har doctor ka samay aur fees diya hai. Aane se pehle call karke pakka kar lein, samay badal sakta hai.</p></details>
@@ -384,7 +387,7 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
 
 <!-- Supabase library app.js peeche se load karta hai, taaki CDN slow
      ho to bhi page aur bhasha turant chale, load par na atke. -->
-<script defer src="config.js?v=20261228-team5"></script>
-<script defer src="app.js?v=20261228-team5"></script>
+<script defer src="config.js?v=20261228-team6"></script>
+<script defer src="app.js?v=20261228-team6"></script>
 </body>
 </html>

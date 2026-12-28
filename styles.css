@@ -441,3 +441,8 @@ body{font-size:17px}
 
 /* Website team 2026-12-27 (22:07): notch safe-area side padding */
 .wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#fontSizeBtn{min-width:44px;min-height:40px;font-weight:800}
+#faqToggleBtn{margin-top:10px;min-height:40px}
+@media print{#fontSizeBtn,#faqToggleBtn{display:none!important}}

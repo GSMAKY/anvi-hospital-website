@@ -73,6 +73,8 @@ const I18N = [
   ["Call par Sampark", "कॉल पर संपर्क", "Contact by Call"],
   ["Maps par Raasta", "Maps पर रास्ता", "Directions on Maps"],
   ["Doctor ya department khojein", "डॉक्टर या विभाग खोजें", "Search doctor or department"],
+  ["Sab jawaab kholein", "सब जवाब खोलें", "Open all answers"],
+  ["Sab jawaab band karein", "सब जवाब बंद करें", "Close all answers"],
   ["Hamari Sevaayein", "हमारी सेवाएँ", "Our Services"],
   ["Department ke hisaab se appointment lein. Kisi khaas seva ki pakki jaankari ke liye call karein.", "विभाग के हिसाब से अपॉइंटमेंट लें। किसी खास सेवा की पक्की जानकारी के लिए कॉल करें।", "Book an appointment by department. Please call for confirmed information about any specific service."],
   ["Appointment Kaise Milega", "अपॉइंटमेंट कैसे मिलेगा", "How to Get an Appointment"],
@@ -2783,6 +2785,43 @@ function initShareInstallTop() {
   });
   syncTop();
 }
+
+/* Akshar size (buzurg mareezon ke liye) + FAQ sab kholein/band + '/' se khoj */
+function initReadingAids() {
+  const steps = [100, 115, 130];
+  let cur = 100;
+  try { const s = parseInt(localStorage.getItem("anvi_font"), 10); if (steps.includes(s)) cur = s; } catch (e) {}
+  const btn = $("#fontSizeBtn"), msg = $("#fontSizeMsg");
+  const applyFont = () => {
+    document.documentElement.style.fontSize = cur + "%";
+    if (btn) btn.textContent = cur === 100 ? "A" : cur === 115 ? "A+" : "A++";
+  };
+  applyFont();
+  if (btn) btn.addEventListener("click", () => {
+    cur = steps[(steps.indexOf(cur) + 1) % steps.length];
+    try { localStorage.setItem("anvi_font", String(cur)); } catch (e) {}
+    applyFont();
+    if (msg) msg.textContent = L("अक्षर आकार " + cur + "%", "Text size " + cur + "%");
+  });
+  const faqBtn = $("#faqToggleBtn");
+  if (faqBtn) faqBtn.addEventListener("click", () => {
+    const items = document.querySelectorAll(".faq-list details");
+    const open = ![...items].every((d) => d.open);
+    items.forEach((d) => { d.open = open; });
+    faqBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    faqBtn.textContent = open ? L("सब जवाब बंद करें", "Close all answers")
+                              : L("सब जवाब खोलें", "Open all answers");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const ae = document.activeElement;
+    if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return;
+    const pub = $("#publicView");
+    if (!pub || pub.classList.contains("hidden")) return;
+    const box = $("#doctorSearch");
+    if (box) { e.preventDefault(); box.scrollIntoView({ block: "center" }); box.focus(); }
+  });
+}
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol !== "https:" && location.hostname !== "localhost") return;
@@ -2825,6 +2864,7 @@ async function init() {
   dateInput.max = localDateStr(maxD);
   initOfflineBanner();
   initShareInstallTop();
+  initReadingAids();
   registerServiceWorker();
   startAutoRefresh();
   $("#apptForm").addEventListener("submit", submitAppointment);
