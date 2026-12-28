@@ -1,4 +1,5 @@
 :root{
+  color-scheme:light;
   --blue:#0b5fa5; --blue-dark:#084a82; --teal:#0e9594; --ink:#17242e;
   --muted:#5b6b78; --bg:#f4f8fb; --card:#fff; --line:#dce7ef;
   --red:#d92d20; --green:#12805c; --yellow:#b54708; --radius:14px;
@@ -437,3 +438,6 @@ body{font-size:17px}
 .back-top:focus-visible,.btn-share:focus-visible,.btn-install:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 @media(min-width:641px){.back-top{bottom:24px}}
 @media print{.back-top,.share-row,#shareMsg{display:none!important}}
+
+/* Website team 2026-12-27 (22:07): notch safe-area side padding */
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}

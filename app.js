@@ -59,6 +59,7 @@ try { LANG = localStorage.getItem("anvi_lang") === "en" ? "en" : "hi"; } catch (
 /* [asal text, Hindi (Devanagari), English] — doctor ke naam, number aur
    hospital ka naam jaan-boojh kar nahi badle gaye hain. */
 const I18N = [
+  ["Doctors par jayein", "डॉक्टरों पर जाएँ", "Skip to doctors"],
   ["Sevaayein", "सेवाएँ", "Services"],
   ["Quick links", "त्वरित लिंक", "Quick links"],
   ["Hospital ka link share karein", "अस्पताल का लिंक शेयर करें", "Share hospital link"],
