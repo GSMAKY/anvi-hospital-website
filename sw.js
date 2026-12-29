@@ -1,8 +1,8 @@
 /* Anvi Hospital service worker — page offline bhi khule,
    lekin booking/login/data hamesha network se hi aaye. */
-const CACHE = "anvi-hospital-v20261229-team8";
-const CORE = ["./", "index.html", "styles.css?v=20261229-team8",
-  "app.js?v=20261229-team8", "config.js?v=20261229-team8",
+const CACHE = "anvi-hospital-v20261229-team9";
+const CORE = ["./", "index.html", "styles.css?v=20261229-team9",
+  "app.js?v=20261229-team9", "config.js?v=20261229-team9",
   "logo.svg", "icon-192.png", "icon-512.png", "manifest.webmanifest"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

@@ -2853,8 +2853,9 @@ function initProgressClear() {
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "search-clear hidden";
     btn.textContent = "\u00d7";
-    btn.setAttribute("aria-label", L("Khoj saaf karein", "Clear search"));
-    btn.title = L("Khoj saaf karein", "Clear search");
+    /* Dono bhasha ek saath: bhasha badalne par bhi label sahi rahe */
+    btn.setAttribute("aria-label", "Khoj saaf karein / Clear search");
+    btn.title = "Khoj saaf karein / Clear search";
     wrap.appendChild(btn);
     const sync = () => btn.classList.toggle("hidden", !input.value);
     input.addEventListener("input", sync);
@@ -2868,6 +2869,10 @@ function initProgressClear() {
         });
       }
       sync(); input.focus();
+    });
+    /* Escape dabane par khoj saaf (keyboard upyogkartaon ke liye) */
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && input.value) { e.preventDefault(); btn.click(); }
     });
     sync();
   });

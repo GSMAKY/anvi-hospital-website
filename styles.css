@@ -458,3 +458,17 @@ body{font-size:17px}
 .search-clear:hover{background:#d3e6f5}
 .search-clear:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 @media print{#readProgress,.search-clear{display:none!important}}
+
+/* Website team 2026-12-29 (22:07) team9: zyada contrast / Windows
+   high-contrast (forced-colors) me bhi button-chip saaf dikhein */
+@media (prefers-contrast:more){
+  .muted{color:#24333f}
+  .card,.khoj-box{border:2px solid #5b7183}
+  .search-clear{border:2px solid var(--blue-dark,#084a82)}
+  .topnav a[aria-current="true"]{text-decoration-thickness:4px}
+}
+@media (forced-colors:active){
+  #readProgress{background:Highlight;forced-color-adjust:none}
+  .search-clear,.back-top,.khoj-chip{border:1px solid ButtonText}
+  .topnav a[aria-current="true"]{outline:2px solid Highlight;outline-offset:2px}
+}

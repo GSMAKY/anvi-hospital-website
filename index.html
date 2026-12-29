@@ -41,7 +41,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="styles.css?v=20261229-team8">
+<link rel="stylesheet" href="styles.css?v=20261229-team9">
 </head>
 <body>
 <noscript><div style="background:#fdecea;color:#7a1a12;padding:14px;text-align:center;font-weight:700">
@@ -131,7 +131,7 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
     <p class="muted">Apni dikkat likhein, hum sambandhit department ke doctor dikhayenge. Ye sirf raasta dikhata hai, bimari ki jaanch ya dawai ki salah nahi hai — pakki jaankari ke liye doctor ko dikhayein ya call karein.</p>
     <div class="khoj-box card">
       <label class="khoj-label">Aapki dikkat kya hai?
-        <input id="ailmentSearch" type="search" enterkeyhint="search" autocomplete="off" aria-label="Aapki dikkat kya hai" placeholder="Jaise: pet dard, bukhar, chot, mahila dikkat, bachche ki dikkat">
+        <input id="ailmentSearch" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" aria-label="Aapki dikkat kya hai" placeholder="Jaise: pet dard, bukhar, chot, mahila dikkat, bachche ki dikkat">
       </label>
       <div class="khoj-chips" role="group" aria-label="Aam dikkat">
         <button type="button" class="khoj-chip" aria-pressed="false" data-ailment="pet dard">Pet Dard</button>
@@ -149,7 +149,7 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
     <h2>Hamare Doctors</h2>
     <p class="muted">Doctor ka samay aur fees neeche diye hain. Aane se pehle call karke pakka kar lein.</p>
     <div class="doctor-tools">
-      <input id="doctorSearch" type="search" enterkeyhint="search" placeholder="Doctor ya department khojein" aria-label="Doctor ya department khojein">
+      <input id="doctorSearch" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" aria-keyshortcuts="/" placeholder="Doctor ya department khojein" aria-label="Doctor ya department khojein">
     </div>
     <p id="doctorCount" class="muted small" aria-live="polite"></p>
     <div id="doctorGrid" class="grid cards">
@@ -387,7 +387,7 @@ Appointment ke liye call karein / Please call for an appointment: 8840466534 / 8
 
 <!-- Supabase library app.js peeche se load karta hai, taaki CDN slow
      ho to bhi page aur bhasha turant chale, load par na atke. -->
-<script defer src="config.js?v=20261229-team8"></script>
-<script defer src="app.js?v=20261229-team8"></script>
+<script defer src="config.js?v=20261229-team9"></script>
+<script defer src="app.js?v=20261229-team9"></script>
 </body>
 </html>
