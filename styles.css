@@ -446,3 +446,15 @@ body{font-size:17px}
 #fontSizeBtn{min-width:44px;min-height:40px;font-weight:800}
 #faqToggleBtn{margin-top:10px;min-height:40px}
 @media print{#fontSizeBtn,#faqToggleBtn{display:none!important}}
+
+/* Website team 2026-12-28 (22:07): topnav current-section pehchan (sirf rang nahi, underline+bhaari) */
+.topnav a[aria-current="true"]{color:var(--blue-dark,#084a82);font-weight:800;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:3px}
+
+/* Website team 2026-12-29 (06:07) team8: progress patti + khoj saaf button */
+#readProgress{position:fixed;top:0;left:0;height:4px;width:0;z-index:120;background:linear-gradient(90deg,#0b5fa5,#0e9594);pointer-events:none}
+.search-wrap{position:relative;display:block}
+.search-wrap input{width:100%;padding-right:52px!important;box-sizing:border-box}
+.search-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:none;border-radius:50%;background:#e8f1f8;color:var(--blue-dark,#084a82);font-size:1.25rem;font-weight:800;line-height:1;cursor:pointer}
+.search-clear:hover{background:#d3e6f5}
+.search-clear:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+@media print{#readProgress,.search-clear{display:none!important}}

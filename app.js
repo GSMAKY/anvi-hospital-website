@@ -2822,6 +2822,77 @@ function initReadingAids() {
     if (box) { e.preventDefault(); box.scrollIntoView({ block: "center" }); box.focus(); }
   });
 }
+
+
+/* Website team 2026-12-29 (06:07) team8: reading progress patti +
+   khoj saaf (x) button. Sirf public page; booking/login/billing
+   logic se koi lena-dena nahi. */
+function initProgressClear() {
+  const bar = document.createElement("div");
+  bar.id = "readProgress"; bar.setAttribute("aria-hidden", "true");
+  document.body.appendChild(bar);
+  const syncBar = () => {
+    const pub = $("#publicView");
+    const onPublic = pub && !pub.classList.contains("hidden");
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = onPublic && max > 0 ? Math.min(100, Math.max(0, window.scrollY / max * 100)) : 0;
+    bar.style.width = pct + "%";
+    bar.classList.toggle("hidden", !onPublic);
+  };
+  window.addEventListener("scroll", syncBar, { passive: true });
+  window.addEventListener("resize", syncBar);
+  syncBar();
+  ["#doctorSearch", "#ailmentSearch"].forEach((sel) => {
+    const input = $(sel);
+    if (!input || input.dataset.clearReady) return;
+    input.dataset.clearReady = "1";
+    const wrap = document.createElement("span");
+    wrap.className = "search-wrap";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "search-clear hidden";
+    btn.textContent = "\u00d7";
+    btn.setAttribute("aria-label", L("Khoj saaf karein", "Clear search"));
+    btn.title = L("Khoj saaf karein", "Clear search");
+    wrap.appendChild(btn);
+    const sync = () => btn.classList.toggle("hidden", !input.value);
+    input.addEventListener("input", sync);
+    btn.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      if (sel === "#ailmentSearch") {
+        document.querySelectorAll("[data-ailment]").forEach((x) => {
+          x.classList.remove("active"); x.setAttribute("aria-pressed", "false");
+        });
+      }
+      sync(); input.focus();
+    });
+    sync();
+  });
+}
+
+/* Topnav scrollspy: jo section screen par hai, usi link par aria-current.
+   Sirf public page; booking/login/billing logic se koi lena-dena nahi. */
+function initNavScrollspy() {
+  const links = [...document.querySelectorAll('.topnav a[href^="#"]')];
+  if (!links.length || !("IntersectionObserver" in window)) return;
+  const byId = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+  const sections = [...byId.keys()].map((id) => document.getElementById(id)).filter(Boolean);
+  if (!sections.length) return;
+  const io = new IntersectionObserver((entries) => {
+    const pub = $("#publicView");
+    if (!pub || pub.classList.contains("hidden")) return;
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      links.forEach((a) => a.removeAttribute("aria-current"));
+      const link = byId.get(en.target.id);
+      if (link) link.setAttribute("aria-current", "true");
+    });
+  }, { rootMargin: "-30% 0px -60% 0px" });
+  sections.forEach((s) => io.observe(s));
+}
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol !== "https:" && location.hostname !== "localhost") return;
@@ -2865,6 +2936,8 @@ async function init() {
   initOfflineBanner();
   initShareInstallTop();
   initReadingAids();
+  initNavScrollspy();
+  initProgressClear();
   registerServiceWorker();
   startAutoRefresh();
   $("#apptForm").addEventListener("submit", submitAppointment);
