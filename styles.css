@@ -472,3 +472,10 @@ body{font-size:17px}
   .search-clear,.back-top,.khoj-chip{border:1px solid ButtonText}
   .topnav a[aria-current="true"]{outline:2px solid Highlight;outline-offset:2px}
 }
+
+/* Website team 2026-12-30 (08:07) team10: sticky header ke neeche
+   anchor section ki heading na chhupe; smooth scroll sirf tab jab
+   user ne reduced-motion na chuna ho */
+section[id]{scroll-margin-top:96px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media(max-width:640px){section[id]{scroll-margin-top:132px}}
