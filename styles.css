@@ -479,3 +479,17 @@ body{font-size:17px}
 section[id]{scroll-margin-top:96px}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 @media(max-width:640px){section[id]{scroll-margin-top:132px}}
+
+/* Website team 2026-12-30 (16:07) team11: mobile par tap aasan,
+   iOS par form bharte samay achanak zoom na ho, lambe shabd/URL
+   card se bahar na niklein */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.topnav a{padding:8px 2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.btn-small{min-height:40px}
+img{max-width:100%;height:auto}
+.card p,.card li,footer p{overflow-wrap:break-word}
+@media (pointer:coarse){
+  input:not([type="checkbox"]):not([type="radio"]),select,textarea{font-size:16px}
+}
