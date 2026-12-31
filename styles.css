@@ -493,3 +493,42 @@ img{max-width:100%;height:auto}
 @media (pointer:coarse){
   input:not([type="checkbox"]):not([type="radio"]),select,textarea{font-size:16px}
 }
+
+/* Website team 2026-12-31 (00:07) team12: table side-scroll se
+   poora page na khiche; lambe table mobile par smooth chalein */
+.table-wrap{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+
+/* Website team 2026-12-31 (04:07) team13: tap-target poore,
+   number ek line me seedhe, print me table sir-dohraav */
+html{scrollbar-gutter:stable}
+::selection{background:#0b5fa5;color:#fff}
+input[type="checkbox"],input[type="radio"]{accent-color:var(--blue,#0b5fa5)}
+input,textarea{caret-color:var(--blue,#0b5fa5)}
+.lang-switch button{min-height:40px}
+.faq-list summary{display:flex;align-items:center;min-height:44px}
+table,.hero-stats,.stats-band{font-variant-numeric:tabular-nums}
+@media print{
+  thead{display:table-header-group}
+  tr,.faq-list details,.emergency-card{break-inside:avoid}
+}
+
+/* Website team 2026-12-31 (10:07) team14: chip tap-target poore,
+   FAQ khula sawaal saaf, galat bhara khaana laal kinare se dikhe */
+.khoj-chip,.date-chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.faq-list summary{gap:10px}
+.faq-list summary::marker{color:var(--blue,#0b5fa5)}
+.faq-list details[open] summary{color:var(--blue-dark,#084a82)}
+input:user-invalid,select:user-invalid,textarea:user-invalid{border-color:var(--red,#d92d20)}
+@media (forced-colors:active){
+  .date-chip{border:1px solid ButtonText}
+  .faq-list details[open] summary{color:Highlight}
+}
+
+/* Website team 2026-12-31 (16:07) team15: placeholder saaf padhe,
+   band (disabled) khaane alag dikhein, footer link tap aasan */
+input::placeholder,textarea::placeholder{color:#52687a;opacity:1}
+input:disabled,select:disabled,textarea:disabled{background:#eef3f7;color:#52687a;cursor:not-allowed}
+.footer-links a{display:inline-flex;align-items:center;min-height:40px}
+@media (forced-colors:active){
+  input:disabled,select:disabled,textarea:disabled{color:GrayText}
+}
